@@ -52,9 +52,18 @@ static const int AI_LEVEL[ENDURANCE_TOTAL_OPPONENTS] = {
  * How good the CPU is (0-8). The game's version (0x002600E0) uses the
  * arcade ladder table. In Endurance the Wii (0x80109288 -> 0x801091D0) uses
  * the opponent's AI level instead, bumped up or down by difficulty
- * (brain +0x1C, 0 very easy .. 4 very hard).
+ * (brain +0x1C, 0 novice .. 4 max).
+ *
+ * The Wii's bumps are -20/-10/0/+10/+20. These are steeper:
+ *   novice  always skill 0
+ *   easy    the Wii's Medium
+ *   medium  +20
+ *   hard    +40
+ *   max     always skill 8
  */
 #define AiSkillNormally         ((int (*)(void *brain))0x002600E0)
+
+static const signed char DIFFICULTY_BONUS[5] = { -100, 0, 20, 40, 100 };
 
 int Endurance_AiSkill(void *brain)
 {
@@ -68,14 +77,11 @@ int Endurance_AiSkill(void *brain)
     level = AI_LEVEL[endurance_run.current_opponent < ENDURANCE_TOTAL_OPPONENTS ?
                      endurance_run.current_opponent : ENDURANCE_TOTAL_OPPONENTS - 1];
     difficulty = *(int *)((char *)brain + 0x1C);
-    if (difficulty == 0)
-        level -= 20;
-    else if (difficulty == 1)
-        level -= 10;
-    else if (difficulty == 3)
-        level += 10;
-    else if (difficulty == 4)
-        level += 20;
+    if (difficulty < 0)
+        difficulty = 0;
+    if (difficulty > 4)
+        difficulty = 4;
+    level += DIFFICULTY_BONUS[difficulty];
     if (level < 0)
         level = 0;
     if (level > 90)
