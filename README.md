@@ -64,3 +64,4 @@ MIT, see [LICENSE](LICENSE). Mortal Kombat and everything from the game belong t
 - Ermaccer, this wouldn't have been possible without his tools.
 - MegaMike, for helping out with main menu renders
 - A few 3D MK Nexus members for helping out with testing
+- BOBCAMO, for letting me use his PC for most of this
