@@ -1,4 +1,4 @@
-# MKA Endurance
+# MKA Endurance PS2 
 
 Source code for the Endurance mode mod for Mortal Kombat: Armageddon (PS2, NTSC-U, SLUS-21410).
 
@@ -61,3 +61,6 @@ MIT, see [LICENSE](LICENSE). Mortal Kombat and everything from the game belong t
 - Midway for Mortal Kombat: Armageddon and the Wii's Endurance mode
 - The ps2dev team for the toolchain
 - PCSX2 and Dolphin, used for testing and comparing against the Wii version
+- Ermaccer, this wouldn't have been possible without his tools.
+- MegaMike, for helping out with main menu renders
+- A few 3D MK Nexus members for helping out with testing
