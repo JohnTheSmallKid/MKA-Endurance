@@ -61,7 +61,7 @@ MIT, see [LICENSE](LICENSE). Mortal Kombat and everything from the game belong t
 - Midway for Mortal Kombat: Armageddon and the Wii's Endurance mode
 - The ps2dev team for the toolchain
 - PCSX2 and Dolphin, used for testing and comparing against the Wii version
-- Ermaccer, this wouldn't have been possible without his tools.
+- Ermaccer, this wouldn't have been possible without his tools. The game's PAK archives and MKO scripts were worked out with his [PAKTool and mkoasm](https://github.com/ermaccer).
 - MegaMike, for helping out with main menu renders
 - A few 3D MK Nexus members for helping out with testing
 - BOBCAMO, for letting me use his PC for most of this
