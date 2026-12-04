@@ -54,7 +54,7 @@ That gives you `out/endurance.bin`. `make TEST=1` makes a test build where oppon
 
 ## License
 
-MIT, see [LICENSE](LICENSE). Mortal Kombat and everything from the game belong to their owners.
+[CC BY-NC-SA 4.0](LICENSE). Share it and change it all you want, as long as you give credit, keep it under the same license, and don't make money from it. **Selling this mod, or discs and ISOs with it on them, isn't allowed.** Mortal Kombat and everything from the game belong to their owners.
 
 ## Credits
 
