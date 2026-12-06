@@ -209,7 +209,7 @@ static inline void WaitFrames(float frames)
 /* A new fighter's first process function in a fight (the fight start sets it
  * for both, 0x00136360; Wii 0x8023B1F4): waits for the other fighter, links
  * the two, sets up the fighter (speed scale +0x3D4, ...), starts its script
- * process (0x6004: the character's own startup - hair, cloth...), then hands
+ * process (0x6004, the character's own startup like hair and cloth), then hands
  * over to player control or the AI.
  * (0x00133E70 is the character select screen's version: it never finishes.) */
 #define FIGHTER_STARTUP         ((void (*)(void))0x00133BA0)
@@ -261,8 +261,8 @@ typedef struct Vector3 { float x, y, z; } Vector3;
 
 /* Stages with several levels: height of the current level's floor. When the
  * level changes (0x00149450) the game copies it into every fighter's body
- * and re-attaches the fighter's level object - a fighter created later must
- * get the same, or it's left on the wrong level (invisible, can't be hit). */
+ * and re-attaches the fighter's level object. A fighter created after that
+ * needs the same or it ends up on the wrong level (invisible, can't be hit). */
 #define STAGE_FLOOR_HEIGHT      (*(volatile float *)0x006600B4)
 #define BODY_FLOOR(body)        (*(float *)((char *)(body) + 0x7C))
 #define FIGHTER_LEVEL_OBJECT(fighter)  ((SavedObject *)((char *)(fighter) + 0x9CC))
@@ -435,12 +435,18 @@ int Endurance_PlaySound(int sound);
 /* A Wii Endurance sound by its Wii id (bank << 16 | entry 6530-6544).
  * On PS2 they get ids right past the end of the table's 0x25B8 entries. */
 #define WII_FIRST_ENDURANCE_SOUND   6530
-#define ENDURANCE_SOUND_COUNT       17      /* 15 in fightfx1, then 2 in shell_jukebox */
+#define ENDURANCE_SOUND_COUNT       24      /* 15 in fightfx1, 2 from shell_jukebox, 7 Shao Kahn lines */
 #define ENDURANCE_SOUND(wii_id)     (((wii_id) & 0xFFFF0000) | (0x25B8 + ((wii_id) & 0xFFFF) - WII_FIRST_ENDURANCE_SOUND))
 /* 2 from the Wii's shell_jukebox (bank 5). PS2 doesn't load that in fights
  * so they're in fightfx1 too (locals 290, 291). */
 #define SOUND_REJUVENATE_WORD       ((9 << 16) | (0x25B8 + 15))     /* Wii 0x525D0, entry 9680 (0x8025293C) */
 #define SOUND_RESULTS_WINDOW        ((9 << 16) | (0x25B8 + 16))     /* Wii 0x525D1, entry 9681 (0x80197628) */
+/* Shao Kahn. 0-1 are "prepare to die" and "you will die, mortal", 2-6 are
+ * the taunts (never win, the laughs, "you suck"). fightfx1 locals 292-298. */
+#define SOUND_KAHN(n)               ((9 << 16) | (0x25B8 + 17 + (n)))
+#define KAHN_START_LINES            2
+#define KAHN_FIRST_TAUNT            2
+#define KAHN_TAUNTS                 5
 #define SOUND_GROUND_POUND      ENDURANCE_SOUND(0x91989)
 /* Put a side's HUD back (Wii 0x80190FC0); undoes Hud_RemoveSide. */
 #define Hud_RestoreSide         ((void (*)(int hud_info, int side))0x00186D80)
@@ -495,7 +501,7 @@ void Game_SetTextScale(GameObject *text, float x, float y);              /* 0x00
 #define SCREEN_HEIGHT           (*(volatile int *)0x0064DEF4)
 
 /* Have the announcer say something after a delay in frames. 0x80000 is
- * "FIGHT!" - the PS2's own clip. Wii 0x800F99D4. */
+ * "FIGHT!", the PS2's own clip. Wii 0x800F99D4. */
 #define PlayAnnouncerAfter      ((void (*)(int clip, int delay_frames))0x0012B890)
 #define ANNOUNCER_FIGHT         0x80000
 #define ANNOUNCER_PRAISE        0x80001     /* 5 clips: outstanding, excellent, well done, impressive, superb */
@@ -557,8 +563,8 @@ void Game_SetTextScale(GameObject *text, float x, float y);              /* 0x00
 
 /* Switches the game to a new main process running `function`: destroys the
  * current one, creates the new one and jumps back to the main loop
- * (longjmp) - it never returns. `code` is handed back to the main loop;
- * the same codes the game itself uses for each process are passed. */
+ * (longjmp), so it never returns. `code` goes back to the main loop, use
+ * the same codes the game uses for each process. */
 #define Process_Start           ((void (*)(int code, void (*function)(void)))0x001225D0)
 
 /* The process that loads and runs a fight. Wii 0x80191788. */

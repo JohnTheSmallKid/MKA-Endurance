@@ -601,6 +601,9 @@ void Endurance_ShowDefeated(int defeated)
 
 /* ---- after a loss, the results window ---------------------------------- */
 
+static int kahn_taunt;                  /* which Shao Kahn taunt is next */
+static int kahn_start_line;             /* which "prepare to die" line is next */
+
 /*
  * Wii 0x801973B8 when you lose. 90 frames, then the results window with how
  * many opponents you beat, 110 frames, then your rating, 240 frames.
@@ -615,6 +618,10 @@ void Endurance_ShowResults(int defeated, int opponent_index)
     (void)opponent_index;
     WaitFrames(90.0f);
     PlaySound(SOUND_RESULTS);
+    if (Endurance_ImpossibleRun()) {    /* Impossible only, different taunt every time you die */
+        PlaySound(SOUND_KAHN(KAHN_FIRST_TAUNT + kahn_taunt));
+        kahn_taunt = (kahn_taunt + 1) % KAHN_TAUNTS;
+    }
     a = ShowArt(&window_a, "END_BIGWINDOW_A", 39);
     b = ShowArt(&window_b, "END_BIGWINDOW_B", 39);
     ta = ShowArt(&results_tab_a, "END_TAB_A", 38);
@@ -733,6 +740,11 @@ void Endurance_ShowTitleCard(Player *opponent)
         if ((l = StillShown(&logo)))
             CentreSized(l, LOGO_SIZE, LOGO_SIZE, scale, LOGO_STRETCH, 20);
         WaitFrames(1.0f);
+    }
+    /* Impossible run starting, Shao Kahn says "prepare to die" or "you will die" (takes turns) */
+    if (Endurance_ImpossibleRun()) {
+        PlaySound(SOUND_KAHN(kahn_start_line));
+        kahn_start_line = (kahn_start_line + 1) % KAHN_START_LINES;
     }
     WaitFrames(60.0f);
     for (alpha = 255; alpha > 0; alpha -= 4) {

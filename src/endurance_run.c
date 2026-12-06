@@ -65,10 +65,33 @@ static int CanFace(int character, int player_character, int count)
     return !AlreadyPicked(character, count);
 }
 
+/* Impossible with a Kreate-A-Fighter. Only bosses and super bosses, and
+ * never the same one twice in a row since there's less bosses than fights */
+static void BuildBossList(int stage)
+{
+    int count, character, last = -1;
+
+    for (count = 0; count < ENDURANCE_RANDOM_OPPONENTS; count++) {
+        do {
+            character = bosses[Random(sizeof(bosses))];
+        } while (character == last);
+        last = character;
+        endurance_run.opponents[count] = character;
+        endurance_run.stages[count] = stage;
+    }
+    endurance_run.opponents[ENDURANCE_RANDOM_OPPONENTS] = FINAL_BOSS;
+    endurance_run.stages[ENDURANCE_RANDOM_OPPONENTS] = FINAL_BOSS_STAGE;
+}
+
 static void BuildOpponentList(int player_character)
 {
     int stage = PickStage();
     int count;
+
+    if (Endurance_Impossible && player_character == CREATED_FIGHTER) {
+        BuildBossList(stage);
+        return;
+    }
 
     for (count = 0; count < ENDURANCE_RANDOM_OPPONENTS; count++) {
         int character;
@@ -137,6 +160,7 @@ void Endurance_StartRun(void)
     endurance_run.cpu = cpu;
     endurance_run.current_opponent = 0;
     endurance_run.opponents_defeated = 0;
+    Endurance_ImpossibleWins = 0;
     Endurance_HiddenFighter = 0;
 
     /* clear the beaten flag from last run, otherwise losing to Blaze and

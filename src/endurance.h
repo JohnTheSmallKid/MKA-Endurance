@@ -37,6 +37,19 @@ void Endurance_StartDropIn(Player *player, Player *cpu);
 /* endurance_win.c, loser explodes and the blast knocks the winner back */
 int  Endurance_WinSequence(void);
 int  Endurance_AiSkill(void *brain);
+void Endurance_ReadPlayerMoves(void);      /* endurance_ai.c, every frame in Endurance */
+int  Endurance_PickString(int unused, int *category, int how);   /* endurance_ai.c */
+
+/* endurance_impossible.c, the secret IMPOSSIBLE difficulty */
+extern int Endurance_Impossible;
+extern int Endurance_ImpossibleWins;
+void Endurance_SetOption(int option, int value);
+int  Endurance_GetOption(int option);
+const char *Endurance_FindString(void *strings, const char *key);
+int  Endurance_ToughAi(void);
+int  Endurance_ImpossibleRun(void);
+void Endurance_ImpossibleDrift(void);
+int  Endurance_ImpossibleRoundsLeft(void);
 int  Endurance_RejuvenateAtRoundStart(void);
 
 /* endurance_banners.c, all the Wii's Endurance HUD stuff, announcer names, skulls */

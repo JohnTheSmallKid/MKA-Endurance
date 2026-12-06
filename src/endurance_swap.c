@@ -59,11 +59,23 @@ static void TestOpponentHealth(Player *cpu)
  */
 /* set when the round you just won ends the match, gets marked after the win sequence */
 static int match_won_after_win;
+/* Impossible, you won the round but this opponent isn't done yet */
+static int impossible_round_only;
 
 int Endurance_IsMatchWon(Player *winner, int rounds_needed)
 {
     if (!InEndurance())
         return winner->round_wins >= rounds_needed;
+
+    /* Impossible is 3 rounds an opponent, first 2 end like a normal round */
+    impossible_round_only = winner == endurance_run.player && Endurance_ImpossibleRoundsLeft();
+    if (impossible_round_only) {
+        /* game just gave a skull for this round (0x00167300). Skulls are
+         * opponents beaten so take it back until the 3rd win */
+        winner->round_wins--;
+        match_won_after_win = 0;
+        return 0;
+    }
 
     if (winner == endurance_run.player && endurance_run.current_opponent >= ENDURANCE_RANDOM_OPPONENTS) {
         /* Beat Blaze, so use the game's normal end of match with his boss
@@ -665,6 +677,17 @@ void Endurance_AfterRoundWon(void)
         Fight_ShowWinnerAndFatality();
         return;
     }
+    if (impossible_round_only) {
+        /* same opponent again, so the game's normal win pose and round restart.
+         * That restart puts the clock back to the start too, so freeze it
+         * here like a drop-in does and the next round start puts it back */
+        impossible_round_only = 0;
+        Endurance_ImpossibleWins++;
+        Endurance_HoldTimer();
+        Fight_ShowWinnerAndFatality();
+        return;
+    }
+    Endurance_ImpossibleWins = 0;
 
     /* the Wii never shows the normal winner in Endurance, the loser blows
      * up instead (only Blaze keeps his own death) */
@@ -708,18 +731,19 @@ void Endurance_StartRound(void)
     TestOpponentHealth(endurance_run.cpu);
     Endurance_KeepTimer(seconds, frames, timer_off);    /* counts up, carries over */
     Trace(TRACE_ROUND_START);
-    if (endurance_run.current_opponent == 0) {
+    if (endurance_run.current_opponent == 0 && Endurance_ImpossibleWins == 0) {
         Endurance_LoadArt();                /* usually already loaded */
         Endurance_StartTitleCard();
         return;
     }
 
-    if (health > 0.0f)
+    /* Impossible starts both of you on full health every round */
+    if (health > 0.0f && !Endurance_ImpossibleRun())
         player->health = health;
 
     /* Endurance never shows ROUND n, but other code looks the round number
      * up in tables made for 1..5, so keep it small to be safe. */
-    if (ROUND_NUMBER > 2)
+    if (ROUND_NUMBER > 2 && !(Endurance_ImpossibleRun() && Endurance_ImpossibleWins > 0))
         ROUND_NUMBER = 2;
 }
 
@@ -811,6 +835,13 @@ static void ShowFightOnlyBanner(void)
 void Endurance_ShowFightBanner(void)
 {
     if (!InEndurance()) {
+        Hud_ShowFightBanner();
+        return;
+    }
+    /* Impossible, same opponent again after you won a round. Use the game's
+     * own ROUND 2 / ROUND 3 and FIGHT! */
+    if (Endurance_ImpossibleRun() && Endurance_ImpossibleWins > 0) {
+        ROUND_NUMBER = Endurance_ImpossibleWins + 1;
         Hud_ShowFightBanner();
         return;
     }

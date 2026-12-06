@@ -10,7 +10,7 @@ ENTRY(main_menu_endurance_case)
 
 MEMORY
 {
-    endurance_area (rwx) : ORIGIN = 0x009C4A00, LENGTH = 0xA000    /* 40 KB. The pool budget at 0x0069F100
+    endurance_area (rwx) : ORIGIN = 0x009C4A00, LENGTH = 0xB000    /* 44 KB. The pool budget at 0x0069F100
                                                                        stays 0xE31F80 no matter what this is.
                                                                        Linker will error if the code gets too big. */
 }

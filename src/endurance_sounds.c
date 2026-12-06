@@ -3,7 +3,8 @@
  *
  * Adds the Wii's 15 Endurance sounds from fightfx1 (Wii sound table
  * entries 6530-6544) plus 2 from shell_jukebox (the "rejuvenate" word and
- * the results window jingle, Wii 9680-9681) into the PS2's fightfx1.
+ * the results window jingle, Wii 9680-9681) into the PS2's fightfx1, plus
+ * 7 Shao Kahn lines after those.
  *
  * Problem is the PS2 sound table at 0x005C0D20 is full. It's one word per
  * sound (category, volume, local number) and the game checks against
@@ -45,6 +46,15 @@ static const unsigned int endurance_sound_words[ENDURANCE_SOUND_COUNT] = {
      * music. Results jingle volume (bits 13-19) is 75, the Wii's 89 was
      * way too loud. */
     0x1C8B2122, 0x1C896123,
+    /* Shao Kahn, fightfx1 locals 292-298. How 0x0012C440 reads these:
+     * top 7 bits are the category (0x005E2940 has its volume and mixer
+     * group), bits 13-19 are the volume and anything over 100 just doesn't
+     * play, low 10 bits are the local number.
+     * Category 28 plays at full volume. I had them on 14 first but that's
+     * the jingles' category and it cut off the title card sound and the
+     * results jingle. 8 in bits 20-24 is what the music uses and that killed
+     * the stage music. */
+    0x38FC8124, 0x38FC8125, 0x38FC8126, 0x38FC8127, 0x38FC8128, 0x38FC8129, 0x38FC812A,
 };
 
 int Endurance_PlaySound(int sound)

@@ -38,57 +38,46 @@ static void AwardKoins(Player *player);
 
 /* Rejuvenate, % of your full health you get back after beating opponent n
  * (1..15). Pulled from the Wii's endurance.ssf "endurance_level_data"
- * (each entry is {percent, AI level}). */
+ * (each entry is {percent, AI level}. The AI levels don't get used anymore,
+ * see Endurance_AiSkill). */
 static const float REJUVENATE_PERCENT[ENDURANCE_TOTAL_OPPONENTS] = {
     0, 0, 20, 0, 0, 20, 0, 0, 30, 0, 0, 30, 0, 50, 0
 };
 
-/* and each opponent's AI level (0-100), the 2nd number in each entry */
-static const int AI_LEVEL[ENDURANCE_TOTAL_OPPONENTS] = {
-    10, 15, 15, 20, 25, 30, 30, 35, 35, 40, 45, 50, 50, 60, 75
-};
-
 /*
  * How good the CPU is (0-8). The game's version (0x002600E0) uses the
- * arcade ladder table. In Endurance the Wii (0x80109288 -> 0x801091D0) uses
- * the opponent's AI level instead, bumped up or down by difficulty
- * (brain +0x1C, 0 novice .. 4 max).
+ * arcade ladder table. The Wii's Endurance (0x80109288 -> 0x801091D0) uses
+ * each opponent's AI level from endurance_level_data, bumped by difficulty.
  *
- * The Wii's bumps are -20/-10/0/+10/+20. These are steeper:
- *   novice  always skill 0
- *   easy    the Wii's Medium
- *   medium  +20
- *   hard    +40
- *   max     always skill 8
+ * Here every Endurance opponent is maxed out. Skill 8, with both of the
+ * brain's skill fields at 8 the same way the game's own max does it
+ * (0x002600E0 when 0x00185E90() == 3 sets brain +0x40 and +0x18 to 8).
+ * +0x40 is what the AI's decisions actually read, like how often it answers
+ * your attack (0x00256410, only a 3% chance to get caught at 6 and up). So
+ * it reads and punishes pretty much everything and doesn't stand around
+ * between moves. The decision skill even goes one past the game's top, to
+ * the unused 10th row of its tables. Ground pounds (the AI never jumps
+ * them) are in endurance_ai.c.
  */
 #define AiSkillNormally         ((int (*)(void *brain))0x002600E0)
-
-static const signed char DIFFICULTY_BONUS[5] = { -100, 0, 20, 40, 100 };
+#define BRAIN_SKILL(brain)      (*(int *)((char *)(brain) + 0x40))
+#define BRAIN_LEVEL(brain)      (*(int *)((char *)(brain) + 0x18))
+#define TOP_SKILL               8
+#define HIDDEN_SKILL            9   /* the AI's chance tables (0x005AD6A0..) have a 10th row the game never
+                                       uses. Strongest one: 90% reactions, 1% ignore, 35% hit back */
 
 int Endurance_AiSkill(void *brain)
 {
-    int level, difficulty;
-
-    if (GetGameMode() != GAME_MODE_ENDURANCE)
+    if (!Endurance_ToughAi())          /* Endurance, or Impossible Arcade */
         return AiSkillNormally(brain);
 #ifdef ENDURANCE_TEST
     return 0;                           /* test build, dumbest AI possible */
 #endif
-    level = AI_LEVEL[endurance_run.current_opponent < ENDURANCE_TOTAL_OPPONENTS ?
-                     endurance_run.current_opponent : ENDURANCE_TOTAL_OPPONENTS - 1];
-    difficulty = *(int *)((char *)brain + 0x1C);
-    if (difficulty < 0)
-        difficulty = 0;
-    if (difficulty > 4)
-        difficulty = 4;
-    level += DIFFICULTY_BONUS[difficulty];
-    if (level < 0)
-        level = 0;
-    if (level > 90)
-        level = 90;
-    level /= 10;
-    return level > 8 ? 8 : level;
+    BRAIN_SKILL(brain) = HIDDEN_SKILL;
+    BRAIN_LEVEL(brain) = TOP_SKILL;
+    return TOP_SKILL;
 }
+
 #define STATE_REJUVENATING      0x42B3      /* pose script plays the glow while this is set */
 #define REJUVENATE_TIMEOUT      600         /* frames. the Wii has no timeout here */
 #define REJUVENATE_AFTER_FRAMES 90.0f

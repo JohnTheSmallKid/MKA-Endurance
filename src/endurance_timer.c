@@ -125,9 +125,14 @@ int Endurance_TimerTick(void)
     if (!InEndurance())
         return Fight_TimerTick();
 
+    Endurance_ReadPlayerMoves();
     ROUND_WINNER = RoundWinnerWithoutTimeOver();
     if (ROUND_WINNER)
         return 0;
+
+    /* Impossible's health drain/heal runs while fighting, round clock or not */
+    if (!(GAME_FLAGS_0 & (STAGE_KILL_FLAG | 0x10 | 0x08)))
+        Endurance_ImpossibleDrift();
 
     /* same checks the game uses for when the clock should run */
     if (ROUND_TIMER_OFF || (GAME_FLAGS_0 & (STAGE_KILL_FLAG | 0x10 | 0x08)))
@@ -160,7 +165,7 @@ void Endurance_KeepTimer(int seconds, int frames, int timer_off)
         frames = held_frames;
         Endurance_ReleaseTimer();
     }
-    if (endurance_run.current_opponent == 0) {
+    if (endurance_run.current_opponent == 0 && Endurance_ImpossibleWins == 0) {
         ROUND_TIMER = 0;                /* new run, start at 0 */
         ROUND_TIMER_FRAMES = 0;
     } else {
