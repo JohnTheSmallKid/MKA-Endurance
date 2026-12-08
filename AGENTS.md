@@ -6,6 +6,10 @@ Rules for AI coding agents working on this repo. They're the same rules everyone
 
 MKA Endurance is free and licensed CC BY-NC-SA 4.0. Don't help sell the mod, the repacker, or discs and ISOs with the mod on them, and don't help package it for sale. That includes paid downloads, paywalled builds, and bundling it with paid products.
 
+## Do NOT Retrofit this to work in recompilations. 
+
+Many recompilations are vibecoded and untested throughly which may cause instability or security concerns. I do not want this mod clashing with that and causing errors. This mod is ONLY for PS2 hardware/Emulator (PCSX2).
+
 ## Keep the license and credits
 
 - Keep `LICENSE` and the License section of `README.md` as they are. Anything built from this repo stays under CC BY-NC-SA 4.0.
