@@ -1,0 +1,26 @@
+out/
+*.o
+*.elf
+*.bin
+*.map
+__pycache__/
+
+# local paths to your games
+build/paths.ps1
+
+# build output and game files (never commit these)
+build/out/
+output/
+original_files/
+pak_roundtrip/
+sound_work/
+wii_art/
+release/
+*.iso
+*.ssf
+*.sec
+*.pak
+*.PAK
+*.MS2
+*.MS4
+*.patch
