@@ -195,6 +195,20 @@ static int StillStartingUp(Player *player)
 
 /* The new fighter's startup links it to the player, but the player's links
  * still point at the old opponent, so point them at the new one. */
+/* Unhook your fighter from the opponent that's about to be freed. */
+static void ForgetOpponent(Fighter *fighter, void *own_body)
+{
+    if (!fighter)
+        return;
+    fighter->opponent_process = 0;
+    fighter->opponent_process_id = 0;
+    fighter->opponent = 0;
+    /* not 0: with no body its head process (0x6004) returns -1 and quits,
+     * and the head stays stuck looking at the death spot in every win pose
+     * after. Its own body's safe to read until LinkFighters puts the new one in */
+    fighter->opponent_body = own_body;
+}
+
 static void LinkFighters(Player *player, Player *cpu)
 {
     Fighter *player_fighter = FighterOf(player);
@@ -357,6 +371,42 @@ static void WaitUntilBothSettled(void)
 /* did the last opponent die to the stage? (no drop-in, so the name shows
  * at round start instead) */
 static int last_win_by_death_trap;
+
+/* After a death trap the screen's black from the fade to the round restart,
+ * but the style names draw over the fade box, and the new opponent's HUD
+ * comes up partway through their loading. So both sides' HUD is kept down
+ * every frame until the restart, which puts both back at once as it fades
+ * in, like the Wii's fade. */
+#define HIDE_HUDS_PROCESS       0x7E05      /* game never uses this id */
+#define HIDE_HUDS_PRIORITY      32
+
+static void HideHudsProcess(void)
+{
+    for (;;) {
+        Hud_RemoveSide(0);
+        Hud_RemoveSide(1);
+        WaitFrames(1.0f);
+    }
+}
+
+static int huds_hidden;
+
+/* A fighter puts its HUD up when it's made (0x00131D00) and when it's reset
+ * (0x002008D0, the restart does that), both come through here. During a
+ * death trap swap they wait for Endurance_RestartRound instead, otherwise
+ * they flash on the black screen for a frame. */
+void Endurance_NewFighterHud(int hud_info, int side)
+{
+    if (!huds_hidden)
+        Hud_RestoreSide(hud_info, side);
+}
+
+static void StartHidingHuds(void)
+{
+    huds_hidden = 1;
+    if (!FindProcess(HIDE_HUDS_PROCESS))
+        CreateProcess(HIDE_HUDS_PROCESS, HIDE_HUDS_PRIORITY, HideHudsProcess, 0, 0);
+}
 
 /* set when BringInNextOpponent already restarted the round itself
  * (see Endurance_RestartRound) */
@@ -548,8 +598,10 @@ static void BringInNextOpponent(void)
     /* screen only. With the sound flag the fade also turns the master
      * volume down (0x00183D50) and nothing here ever turns it back up,
      * that's what was killing the volume after death traps */
-    if (killed_by_stage)
+    if (killed_by_stage) {
         SetFadeState(0x14, FADE_SCREEN_ONLY);
+        StartHidingHuds();
+    }
     KillProcesses(0x501B);
     KillProcesses(0x6014);
     DeleteBothFightersObjects();
@@ -562,7 +614,13 @@ static void BringInNextOpponent(void)
     Endurance_RestoreHeldTimer();
     Trace(TRACE_OLD_REMOVED);
 
-    /* out with the old, in with the new */
+    /* out with the old, in with the new. Your fighter still points at the
+     * one being freed, and its 0x6004 process reads that body every frame
+     * (0x00138680). After a death trap it ends up reading the freed body's
+     * model (+0x50, zeroed) +0x40, which is address 0x40: a crash on a real
+     * PS2/PS3, PCSX2 just reads it. So unhook it first, LinkFighters points
+     * it at the new one. */
+    ForgetOpponent(FighterOf(player), player->body);
     FreeSideFighter(side);
     SetCameraTarget(FIGHTER_CAMERA_SIDE(player->fighter), BODY_POSITION(player->body));
     SetCameraTarget(side, &death_position);
@@ -665,6 +723,15 @@ void Endurance_RestartRound(int quick)
         return;
     }
     Fight_RestartRound(quick);
+    if (huds_hidden) {
+        Fighter *mine = FighterOf(endurance_run.player), *theirs = FighterOf(endurance_run.cpu);
+        huds_hidden = 0;
+        KillProcesses(HIDE_HUDS_PROCESS);
+        if (mine)
+            Hud_RestoreSide(FIGHTER_HUD_INFO(mine), FIGHTER_CAMERA_SIDE(mine));
+        if (theirs)
+            Hud_RestoreSide(FIGHTER_HUD_INFO(theirs), FIGHTER_CAMERA_SIDE(theirs));
+    }
 }
 
 /*

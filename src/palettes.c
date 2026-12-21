@@ -22,12 +22,19 @@
  * bit unless both sides are the same fighter in the same costume. It's
  * wrapped so your pick stays. Only when both sides would look exactly alike
  * does the side that didn't pick (usually the CPU) get the other palette.
+ *
+ * Online each console only sees its own Circle presses. Your pick goes to
+ * the other console as message 0x20002 (sent at 0x00189804, read by
+ * 0x001894F0), and the game only uses flags 0x01 and 0x02 of it, so the
+ * palette rides along as 0x04 and the other side applies it like a Circle
+ * press of yours.
  */
 
 #include "restored.h"
 
 #define SelectSideNormally      ((int (*)(char *player))0x0018CD80)
 #define FixMatchingCostumes     ((void (*)(char *player))0x0018A380)
+#define SetUpSides              ((void (*)(void))0x0018C8F0)
 #define PlaySound               ((void (*)(int id))0x0012BF10)
 #define GetGameMode             ((int (*)(void))0x00185CB0)
 #define PRACTICE                4
@@ -44,6 +51,12 @@
 #define PAD_CIRCLE              0x20
 
 #define ALT_PALETTE             0x02
+
+#define SendMessage             ((void (*)(int id, int *message))0x00341BE0)
+#define PickArrived             ((void (*)(int *message))0x001894F0)
+#define PICK_SIDE               0           /* 0 player 1, 1 player 2 */
+#define PICK_FLAGS              5
+#define PICK_PALETTE            0x04
 #define RANDOM                  63
 #define NOBODY                  (-1)
 
@@ -66,6 +79,20 @@ static int HasAltPalette(char *player)
 static int PadPicking(char *player)
 {
     return PLAYER_PAD(GetGameMode() == PRACTICE ? PLAYER_1 : player);
+}
+
+/*
+ * Character select is opening (it sets up both sides once, 0x0018B31C), so
+ * forget the last one's picks. In arcade only your side runs through
+ * Restored_SelectSide, so a palette the other side picked back in versus or
+ * practice used to stick and every CPU got it for the whole ladder. Don't
+ * try to spot a new screen by a gap in Restored_SelectSide's frames: loading
+ * a preview leaves gaps too, and that threw away the pick you just made.
+ */
+void Restored_SelectOpens(void)
+{
+    SetUpSides();
+    picked[0] = picked[1] = NOBODY;
 }
 
 /* every frame for each side while character select is up */
@@ -94,7 +121,8 @@ int Restored_SelectSide(char *player)
     return SelectSideNormally(player);
 }
 
-/* the game's mirror match fix before a fight (0x001364C4, 0x00334F44, and Endurance) */
+/* the game's mirror match fix before a fight (0x001364C4, Endurance, and the
+ * ladder screen through ladder.c's Ladder_FixCostumes) */
 void Restored_FixMatchingCostumes(char *player)
 {
     char *sides[2] = { PLAYER_1, PLAYER_2 };
@@ -117,4 +145,30 @@ void Restored_FixMatchingCostumes(char *player)
     other = (picked[1] == NOBODY) ? 1 : (picked[0] == NOBODY) ? 0 : NOBODY;
     if (other != NOBODY)
         PLAYER_COSTUME(sides[other]) ^= ALT_PALETTE;
+}
+
+/* your pick going out online */
+void Restored_SendPick(int id, int *message)
+{
+    char *player = message[PICK_SIDE] ? PLAYER_2 : PLAYER_1;
+
+    if (HasAltPalette(player))
+        message[PICK_FLAGS] |= PICK_PALETTE;
+    SendMessage(id, message);
+}
+
+/* the other player's pick coming in */
+void Restored_PickArrived(int *message)
+{
+    int side = message[PICK_SIDE];
+    char *player = side ? PLAYER_2 : PLAYER_1;
+
+    PickArrived(message);
+    if (side != 0 && side != 1)
+        return;
+    picked[side] = (message[PICK_FLAGS] & PICK_PALETTE) != 0;
+    if (picked[side])
+        PLAYER_COSTUME(player) |= ALT_PALETTE;
+    else
+        PLAYER_COSTUME(player) &= ~ALT_PALETTE;
 }

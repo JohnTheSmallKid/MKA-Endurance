@@ -1,8 +1,8 @@
 # The restored stages
 
-Three stages come back to stage select (R2 on the character select screen in
+Four stages come back to stage select (R2 on the character select screen in
 modes other than Arcade): MONOLITH OF DELIA and MONOLITH OF ARGUS from
-Konquest, and NEXUS ARENA from Mortal Kombat: Deception.
+Konquest, and NEXUS ARENA and THE PIT from Mortal Kombat: Deception.
 
 ## Stage select
 
@@ -77,9 +77,54 @@ different compiler.
   watching two natives on the lines where Deception played them. The scream
   is each fighter's own fall scream with Deception's fade on it.
 - **Loading screen.** Built on Tekunin Prison's scene (`scr_prison.sec`,
-  which stands still) with Deception's Nexus portals picture in it.
+  which stands still) with a shot of the arena's flame pillars in it.
   It's added at the end of `screen_engine.ssf`. The
   scene lookup (`0x002F7FC8`) knows it through `Restored_FindScreenGroup`, and
   the load request (`0x002F7FE4`) has to select Nexus's own table while it's
   made, because the reader looks the group up in whatever table was selected
   when the request was made.
+
+## The Pit (stage 54)
+
+Armageddon never had the Pit, so this one comes straight out of Deception's
+`MKDA.PAK` (`thepit.ssf`) and gets converted. It takes over stage table entry
+54, `kart_test_derby`, another Motor Kombat leftover nothing reaches.
+
+- **The file.** Same as Nexus, a table of contents in the exe
+  (`src/pit.c`) naming its groups: the arena, its two scripts and the
+  animations.
+- **Models.** Deception's models are nearly Armageddon's, with two catches.
+  The material kind numbers moved up one between the games (Deception's
+  `0x88` is Armageddon's `0x89`, `0x8C` is `0x8D`), and the shiny pieces use
+  a 5 qword vertex layout for the environment map that Armageddon's renderer
+  doesn't have. Getting either wrong gave a black screen or a screen full of
+  stretched triangles. The kinds get renumbered and the shine gets dropped,
+  the rest of the vertex data stays as is.
+- **Scripts.** Deception's script machine is close to Armageddon's (same
+  basic ops) but the built in functions ("natives") are numbered
+  differently. Each native the Pit uses was matched to Armageddon's by
+  comparing the code behind it, and the scripts get rewritten with
+  Armageddon's numbers. The chess setup at the start gets left out, it hands
+  data to a native Armageddon doesn't have.
+- **Collision.** Deception's walls only stop you walking (flags `0x29`).
+  Deception lets pushes and knockback carry you over so you fall in, but
+  Armageddon never makes anyone fall just for crossing a wall, so fighters
+  just stood outside. They're solid now (`0x3F`, what Falling Cliffs uses)
+  and tall enough that nobody gets launched over. Armageddon's wall slide can
+  still spit a fighter out where two wall pieces meet, so `src/pit.c` also
+  puts anyone who ends up past Deception's octagon back on the inside every
+  frame, until the death trap starts.
+- **Death trap.** Knock someone off the bridge onto the spikes. The script
+  has a version for each end of the bridge. Deception's impale sound is a
+  number that means something else in Armageddon, so it's added to the stage
+  bank Nexus uses and played from there, and the trap ends with a fade like
+  Deception. In Endurance that fade is skipped so Endurance's own one runs.
+  The trap also asks for its blood by a bitmask of effect names, and
+  Deception's list has one more name (`bltrin`) than Armageddon's, so its top
+  bit is off the end of Armageddon's list. PCSX2 doesn't care, a real PS2 locks
+  up right as they hit the spikes. The bits get moved down one to match.
+- **Music.** Deception's `music_tune_pit`, added to `shell_jukebox` after
+  Nexus's.
+- **Loading screen.** Same as Nexus's, Tekunin Prison's scene with a shot of
+  the Pit at night (the temple, the moon and the bridge) in it, found the
+  same way.

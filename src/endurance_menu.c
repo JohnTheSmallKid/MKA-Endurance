@@ -91,6 +91,7 @@ static const char *const WII_SCENE_GROUPS[3] = { CYRAX_GROUP, RAIDEN_GROUP, SHAO
  * the same way the game does it (common, main_menu, then the scene's group)
  * but out of the TOC here. The game's own scenes load like normal.
  */
+
 void Endurance_LoadMenuScreen(const char *path, int pool)
 {
     int i;

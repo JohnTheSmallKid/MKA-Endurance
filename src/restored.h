@@ -14,6 +14,7 @@ typedef unsigned long long u64;
 /* Stage numbers (the game's stage table at 0x005A09FC, 24 bytes each). */
 #define STAGE_MONOLITH_OF_DELIA     29      /* kon_obelisk_02.mko, Konquest only */
 #define STAGE_MONOLITH_OF_ARGUS     35      /* kon_obelisk_01.mko, Konquest only */
+#define STAGE_PIT                   54      /* was kart_test_derby; pit.c */
 #define STAGE_NEXUS                 55      /* was kart_track_straightaway; nexus.c */
 #define STAGE_COUNT                 57      /* IsStageLocked treats 57 and up as locked */
 

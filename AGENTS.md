@@ -28,5 +28,5 @@ ermaccer's tools (PAKTool, mkoasm) are fine to run. Don't copy code from MKAHook
 
 - C and MIPS assembly that runs inside SLUS_214.10 (NTSC-U). Addresses come from reversing that ELF, with the Wii version (mk7.dol) as the reference for how Endurance and Khameleon work.
 - Build with the ps2dev toolchain: `make`, or `make TEST=1` for a test build.
-- The code loads at 0x009C4A00 into a 52 KB area (`LENGTH` in `src/endurance.ld`). The heap starts right after it, so don't make it bigger than it needs to be.
+- The code loads at 0x009C4A00 into a 60 KB area (`LENGTH` in `src/endurance.ld`). The heap starts right after it, so don't make it bigger than it needs to be.
 

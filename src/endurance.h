@@ -29,6 +29,7 @@ void Endurance_AfterRoundWon(void);
 void Endurance_StartRound(void);
 void Endurance_ShowFightBanner(void);
 void Endurance_RestartRound(int stage_kill);
+void Endurance_NewFighterHud(int hud_info, int side);
 void Endurance_SaveDeathSpot(Player *loser, Player *player);
 
 /* endurance_drop_in.c */

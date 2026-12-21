@@ -25,7 +25,7 @@
 
 #define FIGHTER_ANIMATION(f)    (*(const char *volatile *)((char *)(f) + 0xB50))
 #define FIGHTER_STATE_WORD(f)   (*(volatile int *)((char *)(f) + 0x388))
-#define XferProcess             ((void (*)(GameObject *process, void (*function)(void)))0x0012ECF0)
+#define XferProcess             ((void (*)(GameObject *process, void (*function)(void)))0x0012ECF0)   /* ermaccer's xfer_proc */
 #define AiJumpAction            ((void (*)(void))0x00258A50)
 #define BRAIN_OF_SIDE(side)     ((volatile int *)((side) ? 0x006B32D0 : 0x006B3430))
 #define BRAIN_ACTING            28          /* word index, every AI action sets it */

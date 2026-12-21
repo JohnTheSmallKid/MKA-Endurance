@@ -52,6 +52,7 @@ const StageSelectEntry Restored_StageSelectList[] = {
     {  7, GAME_STRING(0x005FC1B0), 3 },     /* BGS_WASTELANDS */
     { 20, GAME_STRING(0x005FC1C0), 3 },     /* BGS_OUTWORLDSPIRE */
     { STAGE_NEXUS, "BGS_NEXUS", 0 },        /* Deception's picture */
+    { STAGE_PIT, "BGS_THEPIT", 0 },         /* Deception's picture too */
     { 26, GAME_STRING(0x005FC1E0), 0 },     /* BGS_KON_JUNGLE4_ARENA */
     { 27, GAME_STRING(0x005FC200), 0 },     /* BGS_KON_ICEPATH_ARENA */
     { 28, GAME_STRING(0x005FC220), 0 },     /* BGS_KON_ICEPALACE_ARENA */
@@ -72,14 +73,15 @@ const StageSelectEntry Restored_StageSelectList[] = {
 
 /*
  * Replaces IsStageLocked (0x00141770, patched to jump here). Same rules as the
- * game's, except the Monoliths and Nexus are always open: nothing in the game
+ * game's, except the Monoliths, Nexus and the Pit are always open: nothing in the game
  * ever unlocks them, since they were never meant for stage select.
  */
 int Restored_IsStageLocked(int stage)
 {
     if (stage < 0 || stage >= STAGE_COUNT)
         return 1;
-    if (stage == STAGE_MONOLITH_OF_DELIA || stage == STAGE_MONOLITH_OF_ARGUS || stage == STAGE_NEXUS)
+    if (stage == STAGE_MONOLITH_OF_DELIA || stage == STAGE_MONOLITH_OF_ARGUS || stage == STAGE_NEXUS ||
+        stage == STAGE_PIT)
         return 0;
 
     /* bit 0 set and bit 1 clear: everything unlocked */

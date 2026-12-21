@@ -13,7 +13,16 @@ Also brings back:
 - Khameleon, the Wii's extra fighter, in the left Kreate-A-Fighter spot
   on the select screen. Her moves, voice, loading screen and ending too.
 - Nexus Arena from Mortal Kombat: Deception, death traps and all.
+- The Pit from Mortal Kombat: Deception. Knock them off the bridge onto
+  the spikes.
 - Monolith of Delia and Monolith of Argus, the two Konquest arenas.
+
+And adds:
+- LADDER and STAGES in Options > Gameplay: the PS2's arcade ladders, the
+  Wii's, or random ones, and which stages they use.
+- The Xbox button layout, in the controller settings. Each player gets
+  their own.
+- Widescreen that stays on after you save it.
 
 
 What you need
@@ -61,7 +70,14 @@ speed.
 
 In game, Endurance is under Kombat on the main menu. The new stages are in
 stage select (R2 on the character select screen, outside Arcade). On
-character select, Circle swaps a fighter to their other palette.
+character select, Circle swaps a fighter to their other palette. Hold Start
+when you pick for the alternate costume, you can use both.
+
+
+Known issue
+-----------
+On a real console the camera can go wrong in an arcade ending. It doesn't
+hurt anything and it's being looked at.
 
 
 Credits
@@ -69,7 +85,8 @@ Credits
 - ermaccer (github.com/ermaccer): the game's PAK archives and MKO scripts
   were worked out with his PAKTool and mkoasm. This wouldn't have been
   possible without them. A lot of this also follows his MKAHook and
-  MKDHook/UMKD work: Nexus Arena, the character table, a bunch of game
+  MKDHook/UMKD work: Nexus Arena, the character table, palette select,
+  random ladders, a bunch of game
   addresses and the way the new code gets loaded. Khameleon's model is in
   the PS2 skinned format his mkmodeltool reads and writes. Credit to him
   for those.

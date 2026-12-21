@@ -120,8 +120,11 @@ void Endurance_ReleaseTimer(void)
  * Replaces the game's timer tick (0x00168670) at all 3 call sites.
  * Outside Endurance it just calls the original.
  */
+void Restored_PitKeepFightersIn(void);       /* pit.c */
+
 int Endurance_TimerTick(void)
 {
+    Restored_PitKeepFightersIn();
     if (!InEndurance())
         return Fight_TimerTick();
 

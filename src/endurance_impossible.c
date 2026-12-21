@@ -24,11 +24,15 @@
 #define DIFFICULTY_OPTION       0x332C      /* 13100, the CPU difficulty */
 #define HARD_DIFFICULTY         3
 #define MAX_DIFFICULTY          4
-#define SetOptionNormally       ((void (*)(int option, int value))0x00294D50)
-#define GetOptionNormally       ((int (*)(int option))0x00294E90)
+/* the game's own (0x00294D50 / 0x00294E90), through ladder.c for its two rows */
+void Ladder_SetOption(int option, int value);
+int Ladder_GetOption(int option);
+#define SetOptionNormally       Ladder_SetOption
+#define GetOptionNormally       Ladder_GetOption
 #define FindStringNormally      ((const char *(*)(void *strings, const char *key))0x00240370)
 
-/* buttons being held, one word per pad (same thing check_switch 0x001636F0 reads) */
+/* buttons being held, one word per pad (same thing 0x001636F0 reads,
+ * ermaccer's check_switch in MKAHook) */
 #define PAD_HELD(pad)           (*(volatile unsigned int *)(0x0066025C + 0x20 * (pad)))
 #define PAD_L1                  0x04
 #define PAD_R1                  0x08

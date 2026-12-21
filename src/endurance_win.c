@@ -109,6 +109,9 @@ int Endurance_AiSkill(void *brain)
 #define REJUVENATE_AFTER_FRAMES 90.0f
 
 #define STATE_BLOWN_UP          0x4200
+/* after a death trap there's no blast or rejuvenate to fill the time, the
+   fade came right after the koins. Let the trap sink in first */
+#define DEATH_TRAP_LINGER       180.0f
 
 /* body parts getting thrown: which, where from (relative to the body) and how */
 #define PART_LIFETIME           800
@@ -477,6 +480,8 @@ int Endurance_WinSequence(void)
         AwardKoins(player);
         if (!killed_by_stage)
             Rejuvenate(player);
+        else
+            WaitFrames(DEATH_TRAP_LINGER);
     } else {
         Endurance_ShowResults(endurance_run.opponents_defeated, endurance_run.current_opponent);
     }

@@ -45,9 +45,15 @@ static int AlreadyPicked(int character, int count)
     return 0;
 }
 
+int Ladder_StagesChosen(void);     /* ladder.c */
+int Ladder_RandomStage(void);
+
+/* the Wii's way, unless STAGES on the Gameplay screen says arenas or Konquest */
 static int PickStage(void)
 {
     int stage;
+    if (Ladder_StagesChosen())
+        return Ladder_RandomStage();
     do {
         stage = Random(RANDOM_STAGE_COUNT);
     } while (stage == STAGE_NIS_BACKGROUND || IsStageLocked(stage));
