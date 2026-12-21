@@ -204,6 +204,12 @@ the text, because an ending's narration is a stereo stream and the PS2 didn't
 have hers. The narration gets encoded from the Wii's into the PS2's stream
 layout (0x8000 byte chunks, left channel then right).
 
+Adding her names also broke every ending on a real console for a while. The
+game reads a script's code a word at a time, and it sits right after the name
+table, so when the names stopped being a multiple of 4 bytes all of it landed
+on odd addresses. PCSX2 reads those fine. A console doesn't, and the camera
+ended up inside the fighter. The tables get padded to 4 now.
+
 **Blood footprints all over the ending.** Stepping in blood starts a
 footprint process (`0x00277180`, id `0x5018`) that sticks to the fighter and
 never ends, and the ending keeps the same fighter. That one's a bug in the

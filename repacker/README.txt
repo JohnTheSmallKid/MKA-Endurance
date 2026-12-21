@@ -74,12 +74,6 @@ character select, Circle swaps a fighter to their other palette. Hold Start
 when you pick for the alternate costume, you can use both.
 
 
-Known issue
------------
-On a real console the camera can go wrong in an arcade ending. It doesn't
-hurt anything and it's being looked at.
-
-
 Credits
 -------
 - ermaccer (github.com/ermaccer): the game's PAK archives and MKO scripts
