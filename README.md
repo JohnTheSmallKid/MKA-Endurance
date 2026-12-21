@@ -113,16 +113,7 @@ The exe patch in the releases loads it into the game, see [docs/building.md](doc
 - The ps2dev team for the toolchain
 - PCSX2 and Dolphin, used for testing and comparing against the Wii version
 - Allen, for his Blender script that comes with ermaccer's [mkmodeltool](https://github.com/ermaccer/mkmodeltool).
-- Ermaccer, this wouldn't have been possible without his tools. The game's PAK archives and MKO scripts were worked out with his [PAKTool and mkoasm](https://github.com/ermaccer). A lot of this also follows his [MKAHook](https://github.com/ermaccer/MKAHook) and [MKDHook](https://github.com/ermaccer/MKDHook)/UMKD work. None of his code is in here, but he figured a lot of this out first, so credit to him for:
-  - Nexus Arena in Armageddon. MKAHook already loaded it with the same file table (`stage.c`, `toc.h`), mine does it the same way, and the same table layout is used for the Pit, Khameleon and the loading screens.
-  - The character table at 0x59FE60 (MKAHook `character.c`). Moving it and the stage select list to bigger copies, repointing everything that loads them and hooking the lock checks is how his MKDHook does it for Deception (`character.c`, `stage.c`), and that's how Khameleon and the new stages get their slots.
-  - Khameleon's special moves. The move table format and making the per-button special move tables bigger come from MKDHook (`moves.h`, `moves.c`).
-  - Palette select. UMKD already had Circle swapping to the alternate palette on character select, keeping it through the mirror match fix and sending it online.
-  - Random ladders, MKAHook had them first. The ladder layout (stage, stage if locked, fighter, fighter if locked) is the same one in his `ladder.h`.
-  - The character and stage lists (MKAHook `mkarmageddon.h`) and a bunch of addresses he found first: play sound, set process (his `xfer_proc`), text, random, select archive, frame counter, game mode, check_switch, match winner and the two player slots.
-  - Loading new code right where the program ends as its own segment and moving the heap up, his UMKD/MKDHook trick.
-  - The naming style of the asm hooks (`..._check`), from MKDHook's `generic_asm.s`.
-  - The PS2 skinned model format Khameleon's model is written in, which his [mkmodeltool](https://github.com/ermaccer/mkmodeltool) already reads and writes. Her model packets follow the same layout.
+- Ermaccer, this wouldn't have been possible without his tools. I used his [PAKTool, mkoasm](https://github.com/ermaccer) and [mkmodeltool](https://github.com/ermaccer/mkmodeltool) to work with the game's files, and used [MKAHook](https://github.com/ermaccer/MKAHook), [MKDHook](https://github.com/ermaccer/MKDHook) and UMKD as reference to better understand how the game works. He had Nexus in Armageddon, random ladders, Circle for alternate palettes and the bigger character and stage tables working before I did, and a bunch of the game's addresses were found by him first. None of his code is in here.
 - MegaMike, for helping out with main menu renders
 - NCU, for Nexus and The Pit loading screen pictures
 - A few 3D MK Nexus members for helping out with testing
