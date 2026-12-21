@@ -107,6 +107,8 @@ The exe patch in the releases loads it into the game, see [docs/building.md](doc
 
 [CC BY-NC-SA 4.0](LICENSE). Share it and change it all you want, as long as you give credit, keep it under the same license, and don't make money from it. **Selling this mod, or discs and ISOs with it on them, isn't allowed.** Mortal Kombat and everything from the game belong to their owners.
 
+Please don't port this into recompilations. It's made for real PS2 hardware and PCSX2 only, and I don't want it causing errors or getting blamed for them somewhere else.
+
 ## Credits
 
 - Midway for Mortal Kombat: Armageddon, the Wii's Endurance mode and Khameleon, and Mortal Kombat: Deception's Nexus and the Pit
