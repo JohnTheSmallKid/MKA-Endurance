@@ -124,5 +124,6 @@ The exe patch in the releases loads it into the game, see [docs/building.md](doc
   - The naming style of the asm hooks (`..._check`), from MKDHook's `generic_asm.s`.
   - The PS2 skinned model format Khameleon's model is written in, which his [mkmodeltool](https://github.com/ermaccer/mkmodeltool) already reads and writes. Her model packets follow the same layout.
 - MegaMike, for helping out with main menu renders
+- NCU, for Nexus and The Pit loading screen pictures
 - A few 3D MK Nexus members for helping out with testing
 - BOBCAMO, for letting me use his PC for most of this
