@@ -341,6 +341,17 @@ void Ladder_Pick(void)
     }
 }
 
+/* The ladder's head for a fighter, instead of 0x00189C50 (the picture of
+ * their first cell on the select grid). Khameleon has the first of the two
+ * Kreate-a-Fighter cells now, and the ladder art doesn't have the other one's
+ * picture (HEAD_KAP_B), so they'd get the box's default, Sareena. */
+const char *Ladder_HeadName(int character)
+{
+    if (character == CREATED_FIGHTER)
+        return "HEAD_KAP";
+    return ((const char *(*)(int))0x00189C50)(character);
+}
+
 /*
  * The game picks the next ladder when you leave the arcade (and once at
  * boot), not when you start one, so after changing LADDER or STAGES the

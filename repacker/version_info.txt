@@ -3,8 +3,8 @@
 # like an anonymous dropper to antivirus heuristics; this fills those in.
 VSVersionInfo(
   ffi=FixedFileInfo(
-    filevers=(1, 4, 0, 0),
-    prodvers=(1, 4, 0, 0),
+    filevers=(1, 4, 1, 0),
+    prodvers=(1, 4, 1, 0),
     mask=0x3f,
     flags=0x0,
     OS=0x40004,
@@ -17,12 +17,12 @@ VSVersionInfo(
       StringTable('040904B0', [
         StringStruct('CompanyName', 'JohnTheSmallKid'),
         StringStruct('FileDescription', 'MKA Endurance Repacker - adds Endurance mode to your own MK Armageddon PS2 ISO'),
-        StringStruct('FileVersion', '1.4.0.0'),
+        StringStruct('FileVersion', '1.4.1.0'),
         StringStruct('InternalName', 'MKA_Endurance_Repacker'),
         StringStruct('LegalCopyright', 'Free mod, CC BY-NC-SA 4.0'),
         StringStruct('OriginalFilename', 'MKA_Endurance_Repacker.exe'),
         StringStruct('ProductName', 'MKA Endurance'),
-        StringStruct('ProductVersion', '1.4.0.0'),
+        StringStruct('ProductVersion', '1.4.1.0'),
         StringStruct('Comments', 'https://github.com/JohnTheSmallKid/MKA-Endurance')
       ])
     ]),
