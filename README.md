@@ -51,8 +51,7 @@ A few of the other costumes (L2 on character select):
 
 | | |
 | --- | --- |
-| ![Another costume](screenshots/monster.jpg) | ![Another costume](screenshots/scorpion_skull.jpg) |
-| ![Another costume](screenshots/ghost_liu_kang.jpg) | |
+| ![Another costume](screenshots/monster.jpg) | ![Another costume](screenshots/ghost_liu_kang.jpg) |
 
 The Wii's main menu scenes come along too (Cyrax, Raiden and Shao Kahn):
 
