@@ -14,7 +14,7 @@ What else is in it:
 - More palettes on Circle for some fighters.
 - The CPU can show up in the other costumes in Arcade and Endurance.
 - Impossible Arcade. Put the difficulty on max while holding L1 + R1. You slowly bleed out while the CPU heals, it never runs out of breakers, punishes what you miss, and parries the strings you keep repeating. If you lose it t-bags you and most of the time does a fatality on you, even full ultimates.
-- Fighters blink now, on character select too. Everyone except Moloch and the ones with masks or covered eyes, like Blaze and the robots.
+- Fighters blink now, on character select too. Everyone except Moloch and the ones with masks or covered eyes, like Blaze and the cyborgs.
 - Arcade ladders on Options > Gameplay. LADDER picks the PS2's ladders, the Wii's (two the PS2 never had, and Khameleon shows up on three), or random, where the fighters, stages and their costumes and palettes are all rolled. STAGES (all, arenas or Konquest only) rerolls the stages on any of them, Endurance too.
 - The Xbox button layout. Pick PS2 or Xbox in the controller settings, each player gets their own, and the button prompts and move list follow it. It uses the Xbox version's own button art.
 - Widescreen actually stays on now. Your setting gets saved with your profile instead of resetting every boot. Your memory card still works with the regular game.
