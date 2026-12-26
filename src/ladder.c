@@ -1,40 +1,9 @@
-/*
- * Arcade ladders: the PS2's, the Wii's or random, and which stages they
- * (and Endurance) pick from.
- *
- * Two rows on Options > Gameplay (added to its screen):
- *   LADDER  PS2 / WII / RANDOM
- *           PS2 is this game's 19 ladders, WII is the Wii version's 21 (two
- *           only it has, Khameleon on three), RANDOM rolls the fighters, the
- *           stages and what everyone's wearing
- *   STAGES  ALL / ARENAS / KONQUEST
- *           on PS2 and WII ladders ALL keeps their stages, the other two
- *           keep the fighters and roll new stages out of that list
- * Random ladders were MKAHook's idea first (ermaccer), this is my own take.
- *
- * How the game does ladders: 0x00334700 picks one of 19 (pointers at
- * 0x005E5630) and keeps a pointer to it at gp-0x535C. A ladder is 8 rungs of
- * {stage, stage if locked, fighter, fighter if locked}, the last one is
- * always Blaze on Pyramid Top. The ladder screen (0x00334A70) and the end of
- * every fight (0x00334540) read the rungs from that pointer, so ours is just
- * 8 rungs of our own and the pointer aimed at them.
- *
- * The rows: the gameplay settings are ids 13100-13107 through the options
- * screen's get (0x002F3880 -> 0x00294E90) and set (0x002F34B0 ->
- * 0x00294D50). 13102 and 13104 are unused (get gives 0, set ignores them),
- * so they're ours. The words under a row come from 0x002F2AB0 by list id,
- * ours are 0x33F9 and 0x33FA. Kept in the mod's settings word (settings.c)
- * so they save with the profile.
- */
-
 #include "game.h"
-#undef IsCharacterLocked          /* restored.h has the same one */
 #include "restored.h"
 
+void Endurance_DifficultyText(void);
 int Settings_Field(unsigned int mask, int shift);
 void Settings_SetField(unsigned int mask, int shift, int value);
-
-/* ---- addresses ------------------------------------------------------------ */
 
 typedef struct {
     int stage;
@@ -43,13 +12,13 @@ typedef struct {
     int character_if_locked;
 } LadderRung;
 
-#define CURRENT_LADDER          (*(const LadderRung **)0x0064ED94)  /* gp-0x535C */
-#define LADDER_RUNG             (*(volatile int *)0x0064ED8C)       /* gp-0x5364 */
-#define LADDER_LAST_FIGHTER     (*(volatile int *)0x0064ED90)       /* gp-0x5360 */
-#define LADDER_NUMBER           (*(volatile int *)0x0064CC84)       /* gp-0x746C */
+#define CURRENT_LADDER          (*(const LadderRung **)0x0064ED94)
+#define LADDER_RUNG             (*(volatile int *)0x0064ED8C)
+#define LADDER_LAST_FIGHTER     (*(volatile int *)0x0064ED90)
+#define LADDER_NUMBER           (*(volatile int *)0x0064CC84)
 #define LADDER_TIME             (*(volatile int *)0x006602E8)
-#define GAME_MODE               (*(volatile int *)0x0064DEA4)       /* gp-0x624C, what GetGameMode reads */
-#define MODE_17                 17                                  /* the ladder screen sets its own ladder in this one */
+#define GAME_MODE               (*(volatile int *)0x0064DEA4)
+#define MODE_17                 17
 #define PS2_LADDERS             ((const LadderRung **)0x005E5630)
 #define PS2_LADDER_COUNT        19
 #define DrawLadderHeads         ((void (*)(void))0x00335AC0)
@@ -59,14 +28,10 @@ typedef struct {
 #define GameplayDefaults        ((void (*)(void))0x00294CD0)
 #define OptionWords             ((int (*)(void *screen, int id, const char ***words))0x002F2AB0)
 
-#define SIDE_1                  ((char *)0x0066012C)    /* game.h's PLAYER_1 / PLAYER_2, as bytes */
+#define SIDE_1                  ((char *)0x0066012C)
 #define SIDE_2                  ((char *)0x00660174)
 #define SIDE_COSTUME(p)         (*(volatile unsigned char *)((p) + 0x14))
 #define SIDE_CHARACTER(p)       (*(volatile int *)((p) + 0x2C))
-#define ALT_COSTUME             0x01                    /* same bits as palettes.c */
-#define ALT_PALETTE             0x02
-
-/* ---- the settings --------------------------------------------------------- */
 
 #define SETTING_LADDER          0x00C0
 #define LADDER_SHIFT            6
@@ -95,12 +60,9 @@ static int StageChoice(void)
     return choice < STAGE_CHOICES ? choice : STAGES_ALL;
 }
 
-/* ---- what goes on a ladder ------------------------------------------------ */
-
 #define RUNGS                   8
-#define SUB_BOSS_RUNG           6           /* Kintaro and co on the game's own */
+#define SUB_BOSS_RUNG           6
 
-/* the stage select list minus the cutscene backdrop (4), plus ours */
 static const unsigned char arenas[] = {
     STAGE_SUBWAY, STAGE_PRISON, STAGE_ARMORY, STAGE_BELLTOWER, STAGE_GOROS_LAIR,
     STAGE_BATTLE_ARENA, STAGE_WASTELANDS, STAGE_REPTILES_LAIR, STAGE_HELL,
@@ -112,14 +74,8 @@ static const unsigned char konquest[] = {
     26, 27, 28, STAGE_MONOLITH_OF_DELIA, 30, 31, 32, 33, 34, STAGE_MONOLITH_OF_ARGUS,
     37, 38, 39, 40, 41, 42
 };
-static const unsigned char sub_bosses[] = { ONAGA, GORO, KINTARO, MOLOCH, MOTARO, SHAOKAHN, SHEEVA };
+static const unsigned char big_fighters[] = { ONAGA, GORO, KINTARO, MOLOCH, MOTARO, SHAO_KAHN, SHEEVA };
 
-/*
- * The Wii's ladders, out of its mk7.elf (pointers at 0x804AA0B0, same rungs,
- * big endian). The Wii has Khameleon in alphabetical order at 26 so everyone
- * from 26 up is one higher there, they're moved down already. Stages are
- * numbered the same on both. Bytes to save space, spread out when picked
- */
 #define WII_LADDER_COUNT        21
 static const unsigned char wii_ladders[WII_LADDER_COUNT][RUNGS][4] = {
     { {18,18,14,48}, {0,0,52,59}, {2,2,58,48}, {20,3,47,59}, {6,6,44,59}, {12,10,45,48}, {1,1,26,48}, {11,11,3,3} },
@@ -147,18 +103,10 @@ static const unsigned char wii_ladders[WII_LADDER_COUNT][RUNGS][4] = {
 
 static LadderRung our_ladder[RUNGS];
 static unsigned char our_costumes[RUNGS];
+static unsigned char our_looks[RUNGS];
 static int ladder_is_random;
-static int fresh_pick;          /* the game picked one, nobody's seen it yet */
+static int fresh_pick;
 
-/* ---- dice ------------------------------------------------------------------ */
-
-/*
- * The game's Random (0x00185C30) is a Mersenne Twister seeded with the same
- * number every boot, so its first ladder is always the same one (MKAHook's
- * random ladders run into that). Ours is a xorshift shaken off the CPU's
- * cycle counter every time it's used, which depends on how long you sat in
- * the menus.
- */
 static unsigned int dice;
 
 static unsigned int CycleCount(void)
@@ -183,42 +131,66 @@ static int Roll(int limit)
     return (int)(((dice >> 16) * (unsigned int)limit) >> 16);
 }
 
-/* ---- stages ---------------------------------------------------------------- */
-
-/* Endurance keeps its own pick (the Wii's 21 arenas) unless STAGES is set */
 int Ladder_StagesChosen(void)
 {
     return StageChoice() != STAGES_ALL;
 }
 
-/* a random unlocked stage out of whatever STAGES says (Endurance uses it too) */
-int Ladder_RandomStage(void)
+static int StageUses(int stage, int rungs)
 {
-    int choice = StageChoice(), tries, stage;
+    int i, uses = rungs && our_ladder[RUNGS - 1].stage == stage;
+    for (i = 0; i < rungs; i++)
+        uses += our_ladder[i].stage == stage;
+    return uses;
+}
+
+#define ROLLS                   256
+
+static int StageForRung(int rungs)
+{
+    int choice = StageChoice(), tries, stage, most = 0;
 
     ShakeDice();
-    for (tries = 0; tries < 200; tries++) {
-        if (choice == STAGES_ARENAS)
-            stage = arenas[Roll(sizeof(arenas))];
-        else if (choice == STAGES_KONQUEST)
-            stage = konquest[Roll(sizeof(konquest))];
-        else if (Roll(sizeof(arenas) + sizeof(konquest)) < sizeof(arenas))
-            stage = arenas[Roll(sizeof(arenas))];
+    for (tries = 1; tries < ROLLS * (RUNGS + 1); tries++) {
+        if (tries % ROLLS == 0) {
+            if (choice != STAGES_ALL)
+                choice = STAGES_ALL;
+            else
+                most++;
+        }
+        stage = Roll(choice == STAGES_ALL ? sizeof(arenas) + sizeof(konquest) :
+                     choice == STAGES_ARENAS ? sizeof(arenas) : sizeof(konquest));
+        if (choice == STAGES_KONQUEST)
+            stage = konquest[stage];
+        else if (stage < (int)sizeof(arenas))
+            stage = arenas[stage];
         else
-            stage = konquest[Roll(sizeof(konquest))];
-        if (!IsStageLocked(stage))
-            return stage;
+            stage = konquest[stage - sizeof(arenas)];
+        if (IsStageLocked(stage) || StageUses(stage, rungs) > most)
+            continue;
+        if (rungs && our_ladder[rungs - 1].stage == stage && most < RUNGS - 2)
+            continue;
+        return stage;
     }
     return STAGE_SUBWAY;
 }
 
-/* ---- building a ladder ----------------------------------------------------- */
+int Ladder_LookRoll(void)
+{
+    ShakeDice();
+    return Roll(256);
+}
+
+int Ladder_RandomStage(void)
+{
+    return StageForRung(0);
+}
 
 static int IsSubBoss(int character)
 {
     unsigned int i;
-    for (i = 0; i < sizeof(sub_bosses); i++)
-        if (sub_bosses[i] == character)
+    for (i = 0; i < sizeof(big_fighters); i++)
+        if (big_fighters[i] == character)
             return 1;
     return 0;
 }
@@ -234,12 +206,9 @@ static int AlreadyOn(int character, int rungs)
 
 static int Unlocked(int character)
 {
-    /* the lock check calls everyone from 64 up locked, Khameleon included */
     return character == KHAMELEON || !IsCharacterLocked(character, 0, 5);
 }
 
-/* bosses and Khameleon have no alternate costume in their files, so they
- * only get the palette roll */
 static int RollCostume(int character)
 {
     int costume = Roll(4);
@@ -254,10 +223,8 @@ static int RollFighter(int rung)
 
     for (tries = 0; tries < 500; tries++) {
         if (rung == SUB_BOSS_RUNG) {
-            character = sub_bosses[Roll(sizeof(sub_bosses))];
+            character = big_fighters[Roll(sizeof(big_fighters))];
         } else {
-            /* 0..61 is everyone but the Kreate-A-Fighter and random, plus
-             * one more slot for Khameleon */
             character = Roll(CREATED_FIGHTER + 1);
             if (character == CREATED_FIGHTER)
                 character = KHAMELEON;
@@ -274,13 +241,13 @@ static void BuildRandomLadder(const LadderRung *ps2)
 {
     int rung;
 
+    our_ladder[RUNGS - 1] = ps2[RUNGS - 1];
     for (rung = 0; rung < RUNGS - 1; rung++) {
         int character = RollFighter(rung);
         our_ladder[rung].character = our_ladder[rung].character_if_locked = character;
-        our_ladder[rung].stage = our_ladder[rung].stage_if_locked = Ladder_RandomStage();
+        our_ladder[rung].stage = our_ladder[rung].stage_if_locked = StageForRung(rung);
         our_costumes[rung] = RollCostume(character);
     }
-    our_ladder[RUNGS - 1] = ps2[RUNGS - 1];          /* Blaze, where he always is */
 }
 
 static void CopyWiiLadder(int number)
@@ -294,28 +261,18 @@ static void CopyWiiLadder(int number)
     }
 }
 
-/* same fighters, new stages out of STAGES (not Blaze's) */
 static void Restage(const LadderRung *ladder)
 {
     int rung;
     for (rung = 0; rung < RUNGS; rung++)
         our_ladder[rung] = ladder[rung];
     for (rung = 0; rung < RUNGS - 1; rung++)
-        our_ladder[rung].stage = our_ladder[rung].stage_if_locked = Ladder_RandomStage();
+        our_ladder[rung].stage = our_ladder[rung].stage_if_locked = StageForRung(rung);
 }
 
-/* ---- picking ---------------------------------------------------------------- */
-
-/*
- * Every place the game picks a ladder (0x00155368, 0x001679B4, 0x00167A08,
- * 0x0018DA0C) comes here instead of 0x00334700. That one's tiny (first rung,
- * clear the ladder time, one of the 19 at random) so it's just done here.
- * Going around it on purpose: MKAHook does its own ladders by hooking it, so
- * this way these settings decide the ladder with or without the plugin.
- */
 void Ladder_Pick(void)
 {
-    int number = Random(PS2_LADDER_COUNT);
+    int number = Random(PS2_LADDER_COUNT), rung;
 
     fresh_pick = 1;
     LADDER_LAST_FIGHTER = -1;
@@ -325,6 +282,8 @@ void Ladder_Pick(void)
     CURRENT_LADDER = PS2_LADDERS[number];
 
     ShakeDice();
+    for (rung = 0; rung < RUNGS; rung++)
+        our_looks[rung] = Roll(256);
     ladder_is_random = LadderChoice() == LADDER_RANDOM;
     if (ladder_is_random) {
         BuildRandomLadder(CURRENT_LADDER);
@@ -341,10 +300,6 @@ void Ladder_Pick(void)
     }
 }
 
-/* The ladder's head for a fighter, instead of 0x00189C50 (the picture of
- * their first cell on the select grid). Khameleon has the first of the two
- * Kreate-a-Fighter cells now, and the ladder art doesn't have the other one's
- * picture (HEAD_KAP_B), so they'd get the box's default, Sareena. */
 const char *Ladder_HeadName(int character)
 {
     if (character == CREATED_FIGHTER)
@@ -352,44 +307,31 @@ const char *Ladder_HeadName(int character)
     return ((const char *(*)(int))0x00189C50)(character);
 }
 
-/*
- * The game picks the next ladder when you leave the arcade (and once at
- * boot), not when you start one, so after changing LADDER or STAGES the
- * first run still had the old ones. The ladder screen draws its heads
- * through here (0x00335AC0, called at 0x00334CCC): the first time a picked
- * ladder gets shown it's picked again right then. A continue after a loss
- * doesn't re-pick, nothing picked in between.
- */
 void Ladder_Heads(void)
 {
     if (fresh_pick && LADDER_RUNG == 0 && GAME_MODE != MODE_17) {
         Ladder_Pick();
         fresh_pick = 0;
     }
+    Endurance_DifficultyText();
     DrawLadderHeads();
 }
 
-/*
- * The ladder screen puts the rung's fighter on the CPU's side, clears its
- * costume and calls the mirror match fix with the player's side (0x00334F44,
- * here instead of Restored_FixMatchingCostumes). On a random ladder the CPU
- * gets dressed after. Same fighter in the same look as you, they get the
- * other palette like the game does.
- */
 void Ladder_FixCostumes(char *player)
 {
     char *cpu = (player == SIDE_1) ? SIDE_2 : SIDE_1;
     int rung = LADDER_RUNG;
 
+    Restored_SetLook(cpu, 0);
     Restored_FixMatchingCostumes(player);
-    if (!ladder_is_random || CURRENT_LADDER != our_ladder || rung < 0 || rung >= RUNGS - 1)
+    if (rung < 0 || rung >= RUNGS - 1 || GAME_MODE == MODE_17)
         return;
-    SIDE_COSTUME(cpu) = (SIDE_COSTUME(cpu) & ~(ALT_COSTUME | ALT_PALETTE)) | our_costumes[rung];
-    if (SIDE_CHARACTER(cpu) == SIDE_CHARACTER(player) && SIDE_COSTUME(cpu) == SIDE_COSTUME(player))
+    if (ladder_is_random && CURRENT_LADDER == our_ladder)
+        SIDE_COSTUME(cpu) = (SIDE_COSTUME(cpu) & ~(ALT_COSTUME | ALT_PALETTE)) | our_costumes[rung];
+    Restored_DressCpu(cpu, our_looks[rung]);
+    if (Restored_LookOn(cpu) == Restored_LookOn(player) && SIDE_CHARACTER(cpu) == SIDE_CHARACTER(player) && SIDE_COSTUME(cpu) == SIDE_COSTUME(player))
         SIDE_COSTUME(cpu) ^= ALT_PALETTE;
 }
-
-/* ---- the Gameplay rows -------------------------------------------------------- */
 
 int Ladder_GetOption(int id)
 {
@@ -413,7 +355,6 @@ void Ladder_SetOption(int id, int value)
     }
 }
 
-/* Square on the Gameplay page: the game's defaults plus ours */
 void Ladder_Defaults(void)
 {
     GameplayDefaults();
@@ -421,8 +362,6 @@ void Ladder_Defaults(void)
     Settings_SetField(SETTING_STAGES, STAGES_SHIFT, STAGES_ALL);
 }
 
-/* the words under each row. Static is fine, the free that goes with this
- * (0x002F2700) only frees the game's own lists */
 int Ladder_OptionWords(void *screen, int id, const char ***words)
 {
     if (id == WORDS_LADDER) {

@@ -1,38 +1,7 @@
-/*
- * Khameleon, the Wii version's extra fighter.
- *
- * The PS2 numbers its fighters 0-61, then CAP (62, Kreate-A-Fighter) and
- * RANDOM (63). Character select stores 64 for "nobody picked yet"
- * (0x00137810), so she's 65.
- *
- * The character table (0x0059FE60, 20 bytes each: name, the .ssf's two
- * tables of contents, script, loading screen) is full, so it moves here.
- * The exe patch copies the game's 64 entries into
- * Restored_Characters, keeps 64 like the game has it, adds her at 65 and
- * points the 26 places that build the table's address here. The checks for
- * "character < 64" in front of it become "< 66".
- *
- * Her art and scripts are art/khameleon.ssf (the build makes
- * it from the Wii's). Its table of contents is below, the patcher fills in
- * where each group is.
- */
-
 #include "restored.h"
 
-typedef struct ArchiveKey {
-    const char *name;
-    const void *archive;
-    int kind;                   /* 1 art, 2 animations, 3 script, 4 the file itself */
-    int unused;
-} ArchiveKey;
-
-typedef struct {
-    const ArchiveKey *key;
-    unsigned int offset;
-    unsigned int size;
-} ArchiveGroup;
-
-#define KHAMELEON_GROUPS 13
+#define IsCharacterLocked       ((int (*)(int character, int saved, int slot))0x001892D0)
+#define KHAMELEON_GROUPS        13
 
 typedef struct {
     const ArchiveKey *file;
@@ -43,8 +12,8 @@ typedef struct {
 
 typedef struct {
     const char *name;
-    const void *archive;        /* the .ssf's table of contents */
-    const void *alt_archive;    /* the second look's (the same file for her) */
+    const void *archive;
+    const void *alt_archive;
     const char *script;
     const char *loading_screen;
 } Character;
@@ -64,12 +33,9 @@ static const ArchiveKey key_caf       = { "caf_khameleon_anims.sec", &Restored_K
 static const ArchiveKey key_eagle_an  = { "eagleclaw_anims.sec",     &Restored_KhameleonArchive, 2, 0 };
 static const ArchiveKey key_kriss_an  = { "kham_kriss_anims.sec",    &Restored_KhameleonArchive, 2, 0 };
 
-/* the game's own keys for the two scripts every character file has. These
- * have to be the keys, not the name strings, or the game can't find them */
-#define KEY_BLOOD_FX    ((const ArchiveKey *)0x005AEAD8)    /* its name: 0x00600B90 */
-#define KEY_FIGHT_FX    ((const ArchiveKey *)0x005AEAC8)    /* its name: 0x00600B80 */
+#define KEY_BLOOD_FX    ((const ArchiveKey *)0x005AEAD8)
+#define KEY_FIGHT_FX    ((const ArchiveKey *)0x005AEAC8)
 
-/* offsets and sizes get filled in by the exe patch from khameleon.ssf */
 CharacterArchive Restored_KhameleonArchive __attribute__((section(".data"))) = {
     &key_file, { 0, 0 },
     {
@@ -86,14 +52,8 @@ const char Restored_KhameleonName[] = "KHAMELEON";
 const char Restored_KhameleonScript[] = "khameleon.mko";
 const char Restored_KhameleonHead[] = "HEAD_KHAMELEON";
 
-/* 0-63 the game's, 64 the game's leftover, 65 Khameleon. Filled in by the exe patch */
 Character Restored_Characters[CHARACTER_COUNT] __attribute__((section(".data")));
 
-/*
- * The game's "is this character locked" (0x001892D0) only knows its 64-bit
- * unlock masks, so anything from 64 up counts as locked. Khameleon's always
- * open.
- */
 int Restored_IsCharacterLocked(int character, int saved, int slot)
 {
     if (character == CHARACTER_KHAMELEON)

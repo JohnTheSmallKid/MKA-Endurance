@@ -1,58 +1,16 @@
-/*
- * All the Endurance HUD stuff between opponents.
- *
- * PS2 keeps its own HUD (same as the Wii's anyway) with the Wii's
- * Endurance pieces added on top, using the Wii's art (added to gameart.ssf, with
- * the HUD art pool made bigger to fit it):
- *   0x801973B8  after a win, the opponents defeated number
- *               going into the counter             -> Endurance_ShowDefeated()
- *               after a loss, the results window   -> Endurance_ShowResults()
- *   0x801996D8  the ENDURANCE title card           -> Endurance_ShowTitleCard()
- *   0x8025293C  "rejuvenate"                       -> Endurance_StepRejuvenateText()
- *   0x80252BC0  next opponent's name on its banner
- *               with the announcer                 -> Endurance_ShowName()
- *   0x800D1570  more skulls under the life bar,
- *               laid out like the Wii              -> Endurance_DrawSkulls()
- */
-
 #include "game.h"
 #include "endurance.h"
 
-/*
- * Memory for the Wii's Endurance art, only in Endurance fights.
- *
- * The game splits its memory into pools using "layouts" (0x005EC860, lists
- * of (pool id, sub-pool list, size) ending in -1), applied by 0x0019C550.
- * If a layout needs more than the budget (0x0069F100, the free heap at boot)
- * the whole thing gets skipped. Making layout 0 (boot and every
- * fight) bigger does exactly that, nothing loads at boot and the menus
- * break. So layout 0 stays as is, and Endurance fights
- * use a copy of it with one extra pool at the end. Pools both layouts share
- * stay put (0x0019C550 keeps the leading pools two layouts have in common)
- * so only the new one gets made, and the next different layout frees it.
- */
 #define LAYOUTS                 ((const int **)0x005EC860)
 #define ApplyLayout             ((void (*)(int index))0x0019C550)
 #define CURRENT_LAYOUT_SLOT     (*(const int ***)0x0069F104)
 #define MAX_LAYOUT_POOLS        16
 #define MAX_SUB_POOLS           8
-#define ENDURANCE_POOL_ID       0x60            /* game doesn't use this one */
+#define ENDURANCE_POOL_ID       0x60
 #define ENDURANCE_ART_POOL      ((ENDURANCE_POOL_ID << 16) | ENDURANCE_POOL_ID)
 #define POOL_BUDGET             (*(unsigned int *)0x0069F100)
 
-/*
- * The art needs more than the budget has left (fonts, full size windows),
- * so the Endurance pool also borrows 256 KB from the CPU's fighter
- * model pool (pool 3 = P1 side, pool 4 = P2 side, sub-pool 0xD, 1600 KB).
- * Measured during Endurance fights, that sub-pool only ever holds
- * the fighter's model (<name>.sec) and its sh_<name>.sec. Biggest pair of
- * any Endurance opponent is Rain at 917 + 327 = 1244 KB, so 1344 KB still
- * leaves 100 KB spare. The CPU is never a Kreate-A-Fighter (they're
- * left out of the opponent list), so a player Kreate-A-Fighter, which loads
- * differently, keeps its whole pool. Total size doesn't change so the
- * budget isn't affected.
- */
-#define ENDURANCE_POOL_SIZE     0x00095000      /* not counting the loan */
+#define ENDURANCE_POOL_SIZE     0x00095000
 #define POOL_OF_SIDE(side)      ((side) ? 4 : 3)
 #define BORROWED_SUB_POOL       0xD
 #define BORROWED_SIZE           0x00040000
@@ -63,9 +21,8 @@ static int endurance_sub_pools[4] __attribute__((aligned(16))) = {
 static int borrowed_sub_pools[2 * MAX_SUB_POOLS + 2] __attribute__((aligned(16)));
 static int endurance_layout[3 * (MAX_LAYOUT_POOLS + 2)] __attribute__((aligned(16)));
 static const int *layout_0_pointer;
-static int endurance_pool_made;         /* Endurance art pool exists */
+static int endurance_pool_made;
 
-/* fighter pool's sub-pool list with 0xD shrunk, 0 if it can't be */
 static const int *ListWithLoan(const int *sub_pools)
 {
     int i;
@@ -87,20 +44,6 @@ static const int *ListWithLoan(const int *sub_pools)
     return 0;
 }
 
-/*
- * The Wii's 2 Endurance fonts (its fonts 37 REJUVENATE and 38 OPTIMUS_RED,
- * for the "rejuvenate" word and "OPPONENTS DEFEATED" in the counter and
- * results window). They're in the Endurance art group.
- *
- * Font table at 0x005A1AF0 (30 entries, 24 bytes each: name, texture name,
- * metrics name, pool, then the texture and metrics once found) is full. So
- * Endurance fights borrow 2 Konquest only entries, 24 and 25. A font gets
- * looked up by name in its pool the first time text uses it (0x0016F574,
- * when +0x10 is 0), so a borrowed entry just needs its names and pool and
- * the found pointers cleared. The Konquest fonts get put back at any other
- * fight start and whenever the main menu loads (Konquest, the Krypt and
- * Motor Kombat are all reached from there).
- */
 typedef struct FontEntry {
     const char *name, *texture, *metrics;
     int pool;
@@ -108,8 +51,8 @@ typedef struct FontEntry {
 } FontEntry;
 
 #define FONT_TABLE              ((FontEntry *)0x005A1AF0)
-#define LENT_FONT_REJUVENATE    24      /* KONQUEST_REMUS18_GRN */
-#define LENT_FONT_OPTIMUS_RED   25      /* KONQUEST_REMUS_NUMBER */
+#define LENT_FONT_REJUVENATE    24
+#define LENT_FONT_OPTIMUS_RED   25
 
 static const FontEntry endurance_fonts[2] = {
     { "REJUVENATE", "REJUVENATE", "REJUVENATE_MET", ENDURANCE_ART_POOL, 0, 0 },
@@ -135,14 +78,13 @@ void Endurance_ReturnFonts(void)
         return;
     FONT_TABLE[LENT_FONT_REJUVENATE] = konquest_fonts[0];
     FONT_TABLE[LENT_FONT_OPTIMUS_RED] = konquest_fonts[1];
-    FONT_TABLE[LENT_FONT_REJUVENATE].found_texture = 0;      /* force a fresh lookup */
+    FONT_TABLE[LENT_FONT_REJUVENATE].found_texture = 0;
     FONT_TABLE[LENT_FONT_REJUVENATE].found_metrics = 0;
     FONT_TABLE[LENT_FONT_OPTIMUS_RED].found_texture = 0;
     FONT_TABLE[LENT_FONT_OPTIMUS_RED].found_metrics = 0;
     fonts_lent = 0;
 }
 
-/* fight start's layout call (0x0016A5FC, always layout 0) */
 void Endurance_ApplyLayout(int index)
 {
     const int **slot = &LAYOUTS[index];
@@ -159,7 +101,6 @@ void Endurance_ApplyLayout(int index)
     borrowed_pool = POOL_OF_SIDE(endurance_run.cpu->side);
     may_borrow = endurance_run.cpu->character != CREATED_FIGHTER;
 
-    /* layout 0's pools (with the CPU's model sub-pool shrunk), then the Endurance one */
     total = 0;
     while (original[3 * n] != -1 && n < MAX_LAYOUT_POOLS) {
         const int *sub_pools = (const int *)original[3 * n + 1];
@@ -184,35 +125,22 @@ void Endurance_ApplyLayout(int index)
     endurance_layout[3 * n + 4] = 0;
     endurance_layout[3 * n + 5] = 0;
 
-    /* If it's over budget the game would skip the whole layout, so in that
-     * case just do a normal fight without the Endurance art. */
     if (total + pool_size > POOL_BUDGET) {
         ApplyLayout(index);
         return;
     }
-    /* If layout 0 is already the current one 0x0019C550 does nothing, so
-     * make the current one look like a different slot holding layout 0.
-     * That way the new pool gets added after the shared ones. */
     layout_0_pointer = original;
     if (CURRENT_LAYOUT_SLOT == slot)
         CURRENT_LAYOUT_SLOT = &layout_0_pointer;
     *slot = endurance_layout;
     ApplyLayout(index);
-    *slot = original;       /* game sees the normal layout 0 again after */
+    *slot = original;
     endurance_pool_made = 1;
     LendFonts();
 
-    /* load the art now while the fight's loading, not when it first shows */
     Endurance_LoadArt();
 }
 
-/*
- * The Wii's Endurance art is its own group at the end of gameart.ssf, so
- * the game's HUD art (which the menus load too) is untouched. The game's
- * TOC for gameart.ssf (0x00610980) has no room for it so it gets its own:
- * the file's key, one entry (key, offset, size, filled in by the patcher),
- * then the end. Keys are (name, TOC, kind: 1 = art, 0).
- */
 typedef struct ArchiveKey {
     const char *name;
     const void *table;
@@ -228,11 +156,9 @@ typedef struct ArtTable {
     int end[3];
 } ArtTable;
 
-#define GAMEART_FILE_KEY        ((const void *)0x005B4848)     /* "gameart.ssf" */
+#define GAMEART_FILE_KEY        ((const void *)0x005B4848)
 #define GAMEART_TABLE           ((void *)0x00610980)
-#define SelectArchive           ((void (*)(void *table))0x0026F070)
 #define LoadArchiveGroup        ((void (*)(int pool, const ArchiveKey *key, int flag))0x0019AA30)
-#define FinishLoading           ((void (*)(int pool))0x0019B3E0)
 
 extern const ArtTable Endurance_ArtToc;
 static const ArchiveKey endurance_art_key = { "endurance.sec", &Endurance_ArtToc, 1, 0 };
@@ -240,20 +166,12 @@ const ArtTable Endurance_ArtToc __attribute__((used, aligned(16))) = {
     GAMEART_FILE_KEY, { 0, 0 }, &endurance_art_key, 0, 0, { 0, 0, 0 }
 };
 
-/*
- * Is a group loaded in this pool? The loader's pools (0x0069F10C) are a
- * list of (id, -, sub-pool count +8, -, -, sub-pools +20, next +24). A
- * sub-pool is 24 bytes (id, buffer, size, -, loaded groups +16). A loaded
- * group starts with its key and links on at +24.
- */
-#define LOADER_POOLS            (*(char **)0x0069F10C)
-
 static int IsLoaded(int pool, const ArchiveKey *key)
 {
     char *p, *group;
     int i;
 
-    for (p = LOADER_POOLS; p; p = *(char **)(p + 24)) {
+    for (p = LOADED_FILES; p; p = *(char **)(p + 24)) {
         if (*(int *)p != (pool >> 16))
             continue;
         for (i = 0; i < *(int *)(p + 8); i++) {
@@ -268,9 +186,6 @@ static int IsLoaded(int pool, const ArchiveKey *key)
     return 0;
 }
 
-/* Loads the Endurance art if it's not there yet (start of each Endurance
- * fight, it stays until you leave the fight). Same way fight start loads
- * the HUD art (0x0016A77C). */
 void Endurance_LoadArt(void)
 {
     if (!endurance_pool_made || IsLoaded(ENDURANCE_ART_POOL, &endurance_art_key))
@@ -281,29 +196,22 @@ void Endurance_LoadArt(void)
     SelectArchive(GAMEART_TABLE);
 }
 
-/* ---- helpers ------------------------------------------------------------ */
-
-#define ART_GROUP               ENDURANCE_ART_POOL      /* the Wii's 0x1000B, its HUD art */
-#define ART_ID                  BANNER_SPRITE_ID        /* Wii 0x201D */
+#define ART_GROUP               ENDURANCE_ART_POOL
+#define ART_ID                  BANNER_SPRITE_ID
 #define TEXT_ID                 0x2023
-#define FONT_NAMES              19      /* REMUSEXT_28 (the Wii's font 26) */
-/* The Wii's own fonts for these (37 REJUVENATE, 38 OPTIMUS_RED, the borrowed
- * entries, see LendFonts). Falls back to the name font if the Endurance art
- * isn't loaded (like with a Kreate-A-Fighter in the fight). */
+#define FONT_NAMES              19
 #define FONT_COUNTER            (ArtReady() && fonts_lent ? LENT_FONT_OPTIMUS_RED : FONT_NAMES)
 #define FONT_REJUVENATE         (ArtReady() && fonts_lent ? LENT_FONT_REJUVENATE : FONT_NAMES)
 #define TEXT_LAYER              28
 
-/* the Wii's Endurance sounds (see endurance_sounds.c) */
 #define SOUND_DEFEATED          ENDURANCE_SOUND(0x9198A)
 #define SOUND_TITLE_CARD        ENDURANCE_SOUND(0x9198C)
 #define SOUND_RESULTS           SOUND_RESULTS_WINDOW
 #define SOUND_REJUVENATE_TEXT   SOUND_REJUVENATE_WORD
 
-/* the Wii's Endurance strings (its string table entries 63-81, English) */
-static const char TEXT_OPPONENTS_DEFEATED[] = "opponents defeated";        /* 63 */
-static const char TEXT_REJUVENATE[] = "rejuvenate";                        /* 80 */
-static const char *const RATINGS[16] = {                                    /* 64-79 */
+static const char TEXT_OPPONENTS_DEFEATED[] = "opponents defeated";
+static const char TEXT_REJUVENATE[] = "rejuvenate";
+static const char *const RATINGS[16] = {
     "PATHETIC", "WEAKLING", "NOVICE", "AVERAGE", "RESPECTABLE", "IMPRESSIVE",
     "MOST IMPRESSIVE", "EXCELLENT", "OUTSTANDING", "EXCEPTIONAL", "SUPERIOR",
     "STUPENDOUS", "AMAZING", "UNBELIEVABLE", "IMMORTAL", "SUPREME"
@@ -335,7 +243,6 @@ static void Hide(Shown *s)
     s->id = 0;
 }
 
-/* is the Endurance art loaded? (if not, nothing gets drawn but everything else still runs) */
 static int ArtReady(void)
 {
     return endurance_pool_made && IsLoaded(ENDURANCE_ART_POOL, &endurance_art_key);
@@ -360,9 +267,6 @@ static void TextAlpha(Shown *s, int alpha)
         TEXT_ALPHA(o) = alpha < 0 ? 0 : alpha > 255 ? 255 : alpha;
 }
 
-/* How much bigger each piece gets drawn than it's stored. Everything is
- * stored at the Wii's own size now so it's as sharp as the Wii. */
-#define HALF_SIZE_STRETCH       2
 #define FULL_SIZE               1
 #define DIGIT_STRETCH           FULL_SIZE
 #define WORD_STRETCH            FULL_SIZE
@@ -373,8 +277,6 @@ static void TextAlpha(Shown *s, int alpha)
 static int ArtWidth(GameObject *o)  { return IMAGE_WIDTH(SPRITE_IMAGE(o)); }
 static int ArtHeight(GameObject *o) { return IMAGE_HEIGHT(SPRITE_IMAGE(o)); }
 
-/* Scaled and centered on screen, moved down by `down` (the Wii's
- * x = w/2 - width/2 * scale, with its "scale" flag). */
 static void CentreArt(GameObject *o, float scale, int down)
 {
     SPRITE_SCALE_X(o) = scale;
@@ -384,12 +286,9 @@ static void CentreArt(GameObject *o, float scale, int down)
     SPRITE_FLAGS(o) |= SPRITE_SCALE_FROM_CENTRE;
 }
 
-/* Same thing for art that's padded or stored at a different size than the
- * Wii's. Placed using the Wii's size (width x height at scale 1) and drawn
- * `stretch` times bigger than it's stored. */
-#define DIGIT_WIDTH             128     /* the Wii's END_NO* */
+#define DIGIT_WIDTH             128
 #define DIGIT_HEIGHT            256
-#define LOGO_SIZE               256     /* the Wii's END_MKLOGO */
+#define LOGO_SIZE               256
 
 static void CentreSized(GameObject *o, int width, int height, float scale, int stretch, int down)
 {
@@ -400,7 +299,6 @@ static void CentreSized(GameObject *o, int width, int height, float scale, int s
     SPRITE_FLAGS(o) |= SPRITE_SCALE_FROM_CENTRE;
 }
 
-/* "END_NO<digit>" */
 static GameObject *ShowDigit(Shown *s, int digit, int layer)
 {
     char name[] = "END_NO0";
@@ -408,27 +306,16 @@ static GameObject *ShowDigit(Shown *s, int digit, int layer)
     return ShowArt(s, name, layer);
 }
 
-/* ---- after a win, opponents defeated ----------------------------------- */
-
 static Shown big_ones, big_tens, counter, counter_back, tab_a, tab_b, counter_text, word;
 static float ones_from_x, ones_from_y, tens_from_x, tens_from_y;
 static int word_frame, word_alpha;
 
-/*
- * Wii 0x80196464. Wait 90 frames, then the number shows up big in the
- * middle of the screen (2 digits side by side) and the camera shakes.
- */
 static void ShowBigNumber(int defeated)
 {
     GameObject *ones, *tens = 0;
 
     WaitFrames(90.0f);
     PlaySound(SOUND_DEFEATED);
-    /* On the Wii the announcer praises the win here with 1 of 5 random lines
-     * (announcer clips 1-5: outstanding, excellent, well done, impressive,
-     * superb). Confirmed on the Wii, the code picks 0x80001 + rand(5)
-     * at 0x8019B120. Announcer banks are the same on both so the PS2 already
-     * has these clips. */
     PlayAnnouncerAfter(ANNOUNCER_PRAISE + Random(ANNOUNCER_PRAISE_COUNT), PRAISE_DELAY);
     ShakeCamera(3, 0.03f);
     ones = ShowDigit(&big_ones, defeated % 10, 39);
@@ -453,18 +340,13 @@ static void ShowBigNumber(int defeated)
     ones_from_y = (float)SPRITE_Y(ones);
 }
 
-/*
- * The Wii's word over the number (0x8019713C, it's its own process there).
- * Centered, 82 up, stays 45 frames then fades 10 a frame. Stepped a
- * frame at a time here while the number's up.
- */
 static void StartWord(void)
 {
     GameObject *o = ShowArt(&word, "END_TEXT_WITH_WORD", 38);
     word_frame = 0;
     word_alpha = 255;
     if (o)
-        CentreSized(o, 256, 64, 1.0f, WORD_STRETCH, -82);          /* the Wii's 256x64 */
+        CentreSized(o, 256, 64, 1.0f, WORD_STRETCH, -82);
 }
 
 static void StepWord(void)
@@ -481,18 +363,7 @@ static void StepWord(void)
     ArtAlpha(&word, word_alpha);
 }
 
-/*
- * Wii 0x80196A38. The counter fades in at the bottom left while the number
- * shrinks (to a quarter) into it, over 30 frames.
- *
- * Positions are the Wii's, just shifted by COUNTER_DROP. At the Wii's
- * height the banner sat right on the skulls under the life bar. Bigger y
- * draws higher on PS2 so the shift is negative.
- */
 #define COUNTER_DROP            (-35)
-/* The Wii's x positions are for a 640 wide screen. The game's widescreen
- * setting makes it 704 (SCREEN_WIDTH, checked over PINE) and the HUD lays
- * out from the middle, so shift over by half the difference. */
 #define WIDE_SHIFT              ((SCREEN_WIDTH - 640) / 2)
 static void MoveNumberToCounter(void)
 {
@@ -550,7 +421,6 @@ static void MoveNumberToCounter(void)
     }
 }
 
-/* Wii 0x80196E48, everything fades out over 30 frames and goes away */
 static void FadeOutCounter(void)
 {
     int i;
@@ -575,11 +445,6 @@ static void FadeOutCounter(void)
     Hide(&word);
 }
 
-/*
- * After a win, from the Wii's win sequence (0x801973B8). The number, its
- * word, 75 frames, into the counter, 90 frames, camera back, fade out.
- * Winner does their win pose during all this.
- */
 void Endurance_ShowDefeated(int defeated)
 {
     int i;
@@ -599,15 +464,9 @@ void Endurance_ShowDefeated(int defeated)
     FadeOutCounter();
 }
 
-/* ---- after a loss, the results window ---------------------------------- */
+static int kahn_taunt;
+static int kahn_start_line;
 
-static int kahn_taunt;                  /* which Shao Kahn taunt is next */
-static int kahn_start_line;             /* which "prepare to die" line is next */
-
-/*
- * Wii 0x801973B8 when you lose. 90 frames, then the results window with how
- * many opponents you beat, 110 frames, then your rating, 240 frames.
- */
 void Endurance_ShowResults(int defeated, int opponent_index)
 {
     Shown window_a = { 0, 0 }, window_b = { 0, 0 }, results_tab_a = { 0, 0 }, results_tab_b = { 0, 0 };
@@ -618,7 +477,7 @@ void Endurance_ShowResults(int defeated, int opponent_index)
     (void)opponent_index;
     WaitFrames(90.0f);
     PlaySound(SOUND_RESULTS);
-    if (Endurance_ImpossibleRun()) {    /* Impossible only, different taunt every time you die */
+    if (Endurance_ImpossibleRun()) {
         PlaySound(SOUND_KAHN(KAHN_FIRST_TAUNT + kahn_taunt));
         kahn_taunt = (kahn_taunt + 1) % KAHN_TAUNTS;
     }
@@ -637,7 +496,7 @@ void Endurance_ShowResults(int defeated, int opponent_index)
         SPRITE_SCALE_X(b) = WINDOW_B_STRETCH;
         SPRITE_SCALE_Y(b) = WINDOW_B_STRETCH;
         if (ta && tb) {
-            SPRITE_X(ta) = (int)(SCREEN_HEIGHT * 0.5f) - 6 + WIDE_SHIFT;   /* yes the Wii really uses the height here */
+            SPRITE_X(ta) = (int)(SCREEN_HEIGHT * 0.5f) - 6 + WIDE_SHIFT;
             SPRITE_Y(ta) = 129 + SPRITE_Y(a);
             SPRITE_X(tb) = SPRITE_X(ta) + ArtWidth(ta);
             SPRITE_Y(tb) = SPRITE_Y(ta);
@@ -673,21 +532,10 @@ void Endurance_ShowResults(int defeated, int opponent_index)
     Hide(&rating);
 }
 
-/* ---- title card (first opponent) --------------------------------------- */
-
-/*
- * Wii 0x801996D8. ENDURANCE over the MK logo grows from nothing over 30
- * frames, stays 60, fades out 4 a frame, then the first opponent's name.
- *
- * Same as the Wii (0x80191F88 starts 0x801996D8 as a process before the
- * round starts), the card runs as its own process during the round's intro
- * camera and the fight banner (name, FIGHT!) waits for it to finish. The
- * Endurance art has to be loaded by then (it loads with the fight).
- */
-#define TITLE_CARD_PROCESS      0x7E01      /* game never uses this id */
-#define TITLE_CARD_PRIORITY     32          /* same as the Wii */
-#define TITLE_CARD_TIMEOUT      200         /* max frames the banner waits (card is ~155) */
-static volatile int title_card_state;      /* 0 none, 1 running, 2 done */
+#define TITLE_CARD_PROCESS      0x7E01
+#define TITLE_CARD_PRIORITY     32
+#define TITLE_CARD_TIMEOUT      200
+static volatile int title_card_state;
 
 static void TitleCardProcess(void)
 {
@@ -702,7 +550,6 @@ void Endurance_StartTitleCard(void)
     title_card_state = CreateProcess(TITLE_CARD_PROCESS, TITLE_CARD_PRIORITY, TitleCardProcess, 0, 0) ? 1 : 0;
 }
 
-/* fight banner calls this. 1 if the card ran (if it's still running, waits for it) */
 int Endurance_FinishTitleCard(void)
 {
     int frames = 0;
@@ -741,7 +588,6 @@ void Endurance_ShowTitleCard(Player *opponent)
             CentreSized(l, LOGO_SIZE, LOGO_SIZE, scale, LOGO_STRETCH, 20);
         WaitFrames(1.0f);
     }
-    /* Impossible run starting, Shao Kahn says "prepare to die" or "you will die" (takes turns) */
     if (Endurance_ImpossibleRun()) {
         PlaySound(SOUND_KAHN(kahn_start_line));
         kahn_start_line = (kahn_start_line + 1) % KAHN_START_LINES;
@@ -758,24 +604,8 @@ void Endurance_ShowTitleCard(Player *opponent)
         Endurance_ShowName(opponent, 40, 60);
 }
 
-/* ---- life bar flashing white ------------------------------------------- */
-
-/*
- * Once the Rejuvenate text finishes growing, the Wii flashes your life bar
- * white (0x8025293C calls 0x800D1B50(2, 15)). A BAR_WHITE sprite over the
- * green bar fades in and out (triangle wave, 15 frames each, peak 255)
- * until frame count / 15 goes past 2. The life bar update (0x800D1D58)
- * copies the green bar's corners onto it every frame so it always covers
- * exactly how much health you have.
- *
- * PS2's HUD has no BAR_WHITE (the Wii's is in the Endurance art) and
- * no flash, so it's done here off the Rejuvenate text. PS2 green bars:
- * 0x00198600 keeps P1's at gp-0x5CF8 and P2's at gp-0x5D00 (object, id).
- * A sprite's image (+0x34) holds the 4 corners (x, y at +0x00, +0x14,
- * +0x28, +0x3C) and +0x50 = "changed".
- */
 #define GREEN_BAR(side)         ((SavedObject *)((side) ? 0x0064E3F0 : 0x0064E3F8))
-#define BAR_FLASH_LAYER         0x17    /* the Wii's, in front of the green bar (0x18) */
+#define BAR_FLASH_LAYER         0x17
 #define BAR_FLASH_PERIOD        15
 #define BAR_FLASH_REPEATS       2
 #define BAR_FLASH_PEAK          255.0f
@@ -784,7 +614,7 @@ void Endurance_ShowTitleCard(Player *opponent)
 #define IMAGE_CHANGED(image)        (*(int *)((image) + 0x50))
 
 static Shown bar_white;
-static int bar_flash_frame;             /* 0 = not flashing */
+static int bar_flash_frame;
 
 static void StartBarFlash(void)
 {
@@ -809,14 +639,12 @@ static void StepBarFlash(void)
         bar_flash_frame = 0;
         return;
     }
-    /* sit right on the green bar, same length as it is right now */
     for (corner = 0; corner < 4; corner++) {
         IMAGE_CORNER_X(SPRITE_IMAGE(white), corner) = IMAGE_CORNER_X(SPRITE_IMAGE(green), corner);
         IMAGE_CORNER_Y(SPRITE_IMAGE(white), corner) = IMAGE_CORNER_Y(SPRITE_IMAGE(green), corner);
     }
     IMAGE_CHANGED(SPRITE_IMAGE(white)) = 1;
 
-    /* fade in for the first half of each period, out for the second */
     phase = bar_flash_frame % BAR_FLASH_PERIOD;
     if (phase < half)
         level = (float)phase / half;
@@ -826,14 +654,6 @@ static void StepBarFlash(void)
     bar_flash_frame++;
 }
 
-/* ---- "rejuvenate" ------------------------------------------------------ */
-
-/*
- * Wii 0x8025293C. On the Wii the Rejuvenate script starts it at its flash
- * (70 frames in). The PS2 script can't do that, so the Rejuvenate code
- * steps it every frame instead. Word grows over 15 frames, stays 50, fades
- * out 4 a frame.
- */
 #define REJUVENATE_TEXT_AT      70
 
 static Shown rejuvenate_text;
@@ -848,7 +668,6 @@ void Endurance_StartRejuvenateText(void)
     rejuvenate_alpha = 255;
 }
 
-/* one frame of it, returns 0 when it's over */
 int Endurance_StepRejuvenateText(void)
 {
     GameObject *o;
@@ -871,7 +690,7 @@ int Endurance_StepRejuvenateText(void)
     }
     if (f == REJUVENATE_TEXT_AT + 15) {
         SetTextScale(o, 1.0f, 1.0f);
-        StartBarFlash();                /* Wii does it right after the text finishes growing */
+        StartBarFlash();
     }
     if (f < REJUVENATE_TEXT_AT + 15 + 50)
         return 1;
@@ -884,10 +703,6 @@ int Endurance_StepRejuvenateText(void)
     return 1;
 }
 
-/* ---- next opponent's name ---------------------------------------------- */
-
-/* The announcer saying this fighter's name. Read the same way the Wii does
- * (fighter +0xC80 -> +0x68). The PS2's own "<name> wins" is at +0x6C. */
 static int NameSound(Fighter *fighter)
 {
     char *info = fighter ? *(char **)((char *)fighter + 0xC80) : 0;
@@ -897,11 +712,6 @@ static int NameSound(Fighter *fighter)
 #define NAME_LAYER              28
 #define FRAME_LAYER             39
 
-/*
- * Next opponent's name on its banner (NAMEFRAME, the Wii's art) with the
- * announcer saying it. Wii 0x80252BC0: wait, name + sound, hold, then it
- * all fades out.
- */
 #define NAME_FADE_STEP          8
 
 void Endurance_ShowName(Player *player, int wait_before, int hold)
@@ -911,15 +721,16 @@ void Endurance_ShowName(Player *player, int wait_before, int hold)
     int sound, alpha;
 
     WaitFrames((float)wait_before);
-    sound = NameSound(player->fighter);
+    sound = Restored_PickCall((char *)player, NameSound(player->fighter));
     if (sound)
         PlaySound(sound);
-    Show(&text, CreateTextCentred(TEXT_ID, FONT_NAMES, CHARACTER_NAMES[player->character * CHARACTER_NAMES_STRIDE],
-                                  SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2 - 2, NAME_LAYER));   /* Wii: 238 of 480 */
+    Show(&text, CreateTextCentred(TEXT_ID, FONT_NAMES,
+                                  Restored_NameOf((char *)player, CHARACTER_NAMES[player->character * CHARACTER_NAMES_STRIDE]),
+                                  SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2 - 2, NAME_LAYER));
     b = ShowArt(&frame_b, "NAMEFRAME_B", FRAME_LAYER);
     a = ShowArt(&frame_a, "NAMEFRAME_A", FRAME_LAYER);
     if (a)
-        SPRITE_Y(a) = (int)(SCREEN_HEIGHT / 2 - IMAGE_HEIGHT(SPRITE_IMAGE(a)) * 0.5f);   /* Wii: 240 */
+        SPRITE_Y(a) = (int)(SCREEN_HEIGHT / 2 - IMAGE_HEIGHT(SPRITE_IMAGE(a)) * 0.5f);
     if (a && b) {
         int x = (int)((SCREEN_WIDTH / 2 - 160.0f) + IMAGE_WIDTH(SPRITE_IMAGE(a)));
         SPRITE_X(b) = x;
@@ -927,7 +738,6 @@ void Endurance_ShowName(Player *player, int wait_before, int hold)
         SPRITE_X(a) = x - IMAGE_WIDTH(SPRITE_IMAGE(a));
     }
     WaitFrames((float)hold);
-    /* Wii fades 4 a frame (64 frames), twice as fast here so FIGHT! comes sooner */
     for (alpha = 255; alpha > 0; alpha = alpha > NAME_FADE_STEP ? alpha - NAME_FADE_STEP : 0) {
         GameObject *o;
         if ((o = StillShown(&text)))
@@ -942,15 +752,7 @@ void Endurance_ShowName(Player *player, int wait_before, int hold)
     Hide(&frame_b);
     Hide(&frame_a);
 }
-/* ---- skulls ------------------------------------------------------------ */
 
-/*
- * Skulls under the life bar, one per opponent beaten. PS2 only has room for
- * 3 a side, so in Endurance they're drawn like the Wii (0x800D1570): a bit
- * smaller, 20 apart, 8 in the first row and 12 in each row above. Position
- * comes from the PS2's own skull refresh (0x00197EF0) which already handles
- * widescreen.
- */
 #define MAX_ENDURANCE_SKULLS    16
 #define SKULL_SPRITE_ID         0x2022
 #define SKULL_LAYER             21
@@ -974,8 +776,6 @@ static void RemoveSkulls(int side)
     }
 }
 
-/* The game tears down its own skulls with the HUD, these stay up until
- * removed, so beating Blaze would leave them over your ending */
 void Endurance_RemoveAllSkulls(void)
 {
     RemoveSkulls(0);
@@ -986,7 +786,7 @@ void Endurance_DrawSkulls(Player *player, int x, int y, int flipped)
 {
     int side = player->side ? 1 : 0;
     int start_x = x, row = 0, in_row = 0, row_y = 0, i, n = player->round_wins;
-    int flags = (flipped ? 0x04 : 0) | 0x10;            /* same as the PS2's (0x00198030) */
+    int flags = (flipped ? 0x04 : 0) | 0x10;
 
     RemoveSkulls(side);
     if (n > MAX_ENDURANCE_SKULLS)
@@ -1013,8 +813,6 @@ void Endurance_DrawSkulls(Player *player, int x, int y, int flipped)
     }
 }
 
-/* the skull refresh's 2 calls (0x00197FE0 / 0x00198008) to the PS2's skull
- * drawer (0x00198030), which only fits 3 a side */
 #define DrawSkullsNormally      ((void (*)(Player *player, int slot, int x, int y, int flipped))0x00198030)
 
 void Endurance_SkullsHook(Player *player, int slot, int x, int y, int flipped)

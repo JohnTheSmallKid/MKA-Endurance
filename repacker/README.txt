@@ -18,6 +18,15 @@ Also brings back:
 - Monolith of Delia and Monolith of Argus, the two Konquest arenas.
 
 And adds:
+- Extra models on character select, press L2 on a fighter: Deadly
+  Alliance's Raiden, Scorpion, Li Mei, Sub-Zero, Kenshi, Bo Rai Cho and
+  Reptile, Monster and Ghost Liu Kang from Deception, and Human-Ghost
+  Liu Kang.
+- More palettes on Circle for Raiden and Smoke.
+- A harder Impossible Arcade. Put the difficulty on max while holding
+  L1 + R1. The CPU parries and breaks combos. Lose and it t-bags you,
+  then usually does a fatality.
+- Fighters blink, except the ones with glowing or covered eyes.
 - LADDER and STAGES in Options > Gameplay: the PS2's arcade ladders, the
   Wii's, or random ones, and which stages they use.
 - The Xbox button layout, in the controller settings. Each player gets
@@ -70,8 +79,10 @@ speed.
 
 In game, Endurance is under Kombat on the main menu. The new stages are in
 stage select (R2 on the character select screen, outside Arcade). On
-character select, Circle swaps a fighter to their other palette. Hold Start
-when you pick for the alternate costume, you can use both.
+character select, Circle swaps a fighter to their other palette and L2 to
+their extra models. Hold Start when you pick for the alternate costume.
+
+Online, both players need the same version of the mod.
 
 
 Credits
@@ -85,4 +96,13 @@ Credits
   the PS2 skinned format his mkmodeltool reads and writes. Credit to him
   for those.
 - Allen, for his Blender script that comes with mkmodeltool.
-- Midway for Mortal Kombat: Armageddon and the Wii's Endurance mode.
+- MegaMike, for the style name fixes and the stuff from his mod pack.
+- Froster, for the Light Raidens, Dark Raiden's colors, the red lightning
+  and Mavado's hooksword trail.
+- 972oTev, for Human-Ghost Liu Kang.
+- X-9, for Motaro and Sheeva's green blood and textures.
+- JayohJay, for Daegon's face damage fix and Monster's announcer clip.
+- TeriosKrim, for Monster's green player 2 palette.
+- ermaccer again, for the Sub-Zero face fix.
+- Midway for Mortal Kombat: Armageddon, Deception, Deadly Alliance and the
+  Wii's Endurance mode.

@@ -1,17 +1,3 @@
-"""
-MKA Endurance Repacker
-
-Turns a copy of Mortal Kombat: Armageddon (PS2, NTSC-U, SLUS-21410) into one
-with the Endurance mode, using MKA_Endurance.patch from the same folder.
-
-The patch only holds the differences: the changed files are rebuilt from the
-originals on the given disc image, checked against the expected MD5s, and
-written into a copy of the image. The original image is never modified.
-
-    MKA_Endurance_Repacker.exe                   (opens the window)
-    MKA_Endurance_Repacker.exe <in.iso> <out.iso>
-"""
-
 import hashlib
 import lzma
 import os
@@ -28,8 +14,6 @@ SECTOR = 2048
 CHUNK = 16 << 20
 COPY, INSERT = 0, 1
 
-# Files to move to the end after the replaced ones (none: MSLASSET.MS4 stays
-# where it is, moving it pushed the image past 4 GiB).
 MOVED_AFTER = []
 
 
@@ -37,15 +21,12 @@ class RepackError(Exception):
     pass
 
 
-# ---- ISO9660 ----------------------------------------------------------------
-
 def read_sectors(f, number, count=1):
     f.seek(number * SECTOR)
     return f.read(count * SECTOR)
 
 
 def list_files(f, extent=None, size=None, path=""):
-    """Every file on the image: {'path', 'record', 'extent', 'size'}."""
     if extent is None:
         descriptor = read_sectors(f, 16)
         if descriptor[1:6] != b"CD001":
@@ -124,13 +105,10 @@ def write_file_at(iso, sector, path):
     return size
 
 
-# A single layer DVD. Anything bigger gets treated as a dual layer disc (by
-# PCSX2 and the PS2) and the second half reads from the wrong place.
 DVD5_SECTORS = 2295104
 
 
 def directory_extents(f, extent=None, size=None):
-    """(extent, sectors) of every directory on the image."""
     if extent is None:
         descriptor = read_sectors(f, 16)
         extent, size = struct.unpack_from("<I", descriptor, 158)[0], struct.unpack_from("<I", descriptor, 166)[0]
@@ -151,17 +129,13 @@ def directory_extents(f, extent=None, size=None):
 
 
 class Space:
-    """Where files can go. Retail dumps have big empty stretches between
-    files (and zero padding after the last one), trimmed dumps don't. Moved
-    files go in the first gap they fit, the end of the image otherwise, so the
-    image stays as small as it can (retail dumps don't grow at all)."""
 
     def __init__(self, iso, files):
         self.files = files
         iso.seek(16 * SECTOR + 80)
         self.volume = struct.unpack("<I", iso.read(4))[0]
         first = min(info["extent"] for info in files)
-        self.fixed = [(0, first)] + directory_extents(iso)      # system area, directories
+        self.fixed = [(0, first)] + directory_extents(iso)
 
     def used(self, skip=None):
         ranges = list(self.fixed) + [(info["extent"], sectors_for(info["size"]))
@@ -177,15 +151,12 @@ class Space:
             if start - position >= needed:
                 return position
             position = max(position, stop)
-        if self.volume - position >= needed:                    # padding after the last file
+        if self.volume - position >= needed:
             return position
         return max(position, self.volume)
 
 
 def replace_files(iso, replacements, log):
-    """Put the new files on the image: in place when they fit (moving the
-    files in the way somewhere free), somewhere free when the files in the way
-    are bigger than the new file."""
     files = list_files(iso)
     space = Space(iso, files)
 
@@ -201,7 +172,7 @@ def replace_files(iso, replacements, log):
             update_record(iso, target, place, size)
             log(f"{name}: written at sector {place}")
             continue
-        target["size"] = size                   # its new length counts as taken from here on
+        target["size"] = size
         for neighbour in in_the_way:
             place = space.find(sectors_for(neighbour["size"]), skip=neighbour)
             copy_within(iso, neighbour["extent"], place, neighbour["size"])
@@ -223,11 +194,9 @@ def replace_files(iso, replacements, log):
         raise RepackError("The new image would be too big for a single layer DVD. "
                           "This disc image isn't one the mod knows how to lay out.")
     iso.truncate(image_end * SECTOR)
-    iso.seek(16 * SECTOR + 80)                  # volume size in the primary descriptor
+    iso.seek(16 * SECTOR + 80)
     iso.write(both_endian(image_end))
 
-
-# ---- the patch ----------------------------------------------------------------
 
 def read_patch(path):
     with open(path, "rb") as f:
@@ -265,7 +234,6 @@ def md5_of_range(f, start, size, progress=None):
 
 
 def rebuild(iso, source, entry, out_path, progress):
-    """The modded file from the original on the image (source) and the patch."""
     ops = lzma.decompress(entry["ops"])
     base = source["extent"] * SECTOR
     digest = hashlib.md5()
@@ -297,8 +265,6 @@ def rebuild(iso, source, entry, out_path, progress):
     if written != entry["target_size"] or digest.digest() != entry["target_md5"]:
         raise RepackError(f"{entry['name']} didn't come out right. The patch may be damaged.")
 
-
-# ---- the job -------------------------------------------------------------------
 
 def repack(in_path, out_path, patch_path, log, progress):
     if os.path.abspath(in_path) == os.path.abspath(out_path):
@@ -361,8 +327,6 @@ def patch_location():
     here = os.path.dirname(os.path.abspath(sys.executable if getattr(sys, "frozen", False) else __file__))
     return os.path.join(here, PATCH_NAME)
 
-
-# ---- the window ----------------------------------------------------------------
 
 def run_window():
     import tkinter as tk
