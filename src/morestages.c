@@ -426,6 +426,11 @@ void Restored_HideParts(void)
 #define COLUMN_GRAVITY          0.006f
 #define COLUMN_PROCESS          0x7E33
 #define CRUMBLE                 ((292 << 16) | 0xFF1F)
+#define IN_LOST_TOMB            (CURRENT_STAGE == STAGE_LOST_TOMB)
+#define TOMB_FURTHER            1.5f
+#define TOMB_SPREAD             2.0f
+#define TOMB_WALL               72
+#define TurnWallOff             ((void (*)(int wall, int off))0x0019D240)
 
 #define RUBBLE_FRAMES           180
 #define RUBBLE_FADES            4
@@ -477,6 +482,7 @@ static void FadeRubble(int column, int first, int count)
 
 static void Shatter(int whole, int first, int count, float lower, float x, float z)
 {
+    float spread = IN_LOST_TOMB ? TOMB_SPREAD : 1.0f;
     int i;
 
     DrawPart(whole, 0);
@@ -490,9 +496,9 @@ static void Shatter(int whole, int first, int count, float lower, float x, float
             continue;
         piece[8] |= 2;
         PIECE_Y(piece) -= lower;
-        speed[0] = (*(float *)(piece + 0x30) - x) * (0.09f + 0.012f * (i % 4));
+        speed[0] = spread * (*(float *)(piece + 0x30) - x) * (0.09f + 0.012f * (i % 4));
         speed[1] = 0.02f + 0.008f * (i % 3);
-        speed[2] = (*(float *)(piece + 0x38) - z) * (0.09f + 0.012f * ((i + 2) % 4));
+        speed[2] = spread * (*(float *)(piece + 0x38) - z) * (0.09f + 0.012f * ((i + 2) % 4));
         Throw((GameObject *)piece, speed);
         spin = PIECE_SPIN(piece);
         spin[0] = 0.03f + 0.01f * (i % 3);
@@ -501,13 +507,19 @@ static void Shatter(int whole, int first, int count, float lower, float x, float
         piece[8] |= 0x20;
     }
     StartPieces(COLUMN_PIECE_HEIGHT);
-    PlaySound(CRUMBLE);
+    if (count > 1)
+        PlaySound(CRUMBLE);
 }
 
 static void BreakColumn(int column, float x, float z)
 {
     MakePartObject(STAGE_MODEL, COLUMN_SKULL + column);
     Shatter(COLUMN_SHAFT + column, COLUMN_PIECE + column * COLUMN_PIECES, COLUMN_PIECES, 0.0f, x, z);
+    if (IN_LOST_TOMB) {
+        Shatter(COLUMN_SKULL + column, SKULL_PIECE + column * SKULL_PIECES, 1, 0.0f, x, z);
+        column_fall[column] = SKULL_FALLS;
+        TurnWallOff(TOMB_WALL + column, 1);
+    }
     ShakeCamera(3, 0.03f);
 }
 
@@ -515,6 +527,7 @@ static void ColumnsProcess(void)
 {
     static const float at[COLUMNS][2] = { { 4.0f, -4.0f }, { -4.0f, -4.0f }, { -4.0f, 4.0f }, { 4.0f, 4.0f } };
     float before[2][2] = { { 0.0f, 0.0f }, { 0.0f, 0.0f } }, health[2] = { 0.0f, 0.0f };
+    float further = IN_LOST_TOMB ? TOMB_FURTHER : 1.0f;
     int hit[2] = { 0, 0 }, knocked[2] = { 0, 0 };
     int i, n;
 
@@ -540,12 +553,12 @@ static void ColumnsProcess(void)
             if (hit[n] <= 0 || knocked[n] <= 0)
                 continue;
             for (i = 0; i < COLUMNS; i++) {
-                x = spot[0] - at[i][0];
-                z = spot[2] - at[i][1];
+                x = spot[0] - at[i][0] * further;
+                z = spot[2] - at[i][1] * further;
                 if (column_broken[i] || x * x + z * z > COLUMN_REACH * COLUMN_REACH)
                     continue;
                 column_broken[i] = 1;
-                BreakColumn(i, at[i][0], at[i][1]);
+                BreakColumn(i, at[i][0] * further, at[i][1] * further);
             }
         }
         for (i = 0; i < COLUMNS; i++) {
@@ -580,8 +593,11 @@ void Restored_WatchColumns(void)
 {
     int i;
 
-    for (i = 0; i < COLUMNS; i++)
+    for (i = 0; i < COLUMNS; i++) {
         column_fall[i] = column_speed[i] = column_broken[i] = column_time[i] = 0;
+        if (IN_LOST_TOMB)
+            TurnWallOff(TOMB_WALL + i, 0);
+    }
     KillProcesses(COLUMN_PROCESS);
     CreateBigProcess(COLUMN_PROCESS, PIECE_PRIORITY, ColumnsProcess, 0, 0);
 }

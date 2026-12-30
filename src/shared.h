@@ -8,6 +8,7 @@
 #define CURRENT_STAGE           (*(volatile int *)0x00660094)
 #define STAGE_RECORD            (*(int *volatile *)0x0066008C)
 #define ROUND_ONE_TUNE          18
+#define FINISH_HIM_TUNE         21
 #define END_TUNE                22
 #define FIGHT_CAMERA            (*(char *volatile *)0x0069EAE0)
 

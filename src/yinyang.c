@@ -349,6 +349,10 @@ int Game_StartSound(int a, int b, int c, int d, int e, float volume);
 #define FIRST_SONG              ((5 << 16) | 0xFF34)
 #define GOOD_SONGS              ((5 << 16) | 0xFF38)
 #define EVIL_SONGS              ((5 << 16) | 0xFF3C)
+#define GOOD_FINISH_HIM         ((5 << 16) | 0xFF3F)
+#define EVIL_FINISH_HIM         ((5 << 16) | 0xFF36)
+#define GOOD_END                ((5 << 16) | 0xFF35)
+#define EVIL_END                ((5 << 16) | 0xFF37)
 
 static int good_song, evil_song, evil_music;
 int Restored_SoundRequest(int *request);
@@ -370,6 +374,13 @@ static void PlaySong(int id)
                                        ((float *)request)[1]);
 }
 
+static void ChangeSide(int evil)
+{
+    evil_music = evil;
+    STAGE_RECORD[FINISH_HIM_TUNE] = evil ? EVIL_FINISH_HIM : GOOD_FINISH_HIM;
+    STAGE_RECORD[END_TUNE] = evil ? EVIL_END : GOOD_END;
+}
+
 static void RoundMusic(void)
 {
     if (evil_music)
@@ -389,6 +400,7 @@ void Restored_ClearSongs(void)
 {
     good_song = evil_song = evil_music = 0;
     if (CURRENT_STAGE == STAGE_YIN_YANG) {
+        ChangeSide(0);
         STAGE_RECORD[ROUND_MUSIC] = (int)RoundMusic;
         STAGE_RECORD[ROUND_END_MUSIC] = (int)RoundEndMusic;
     }
@@ -397,7 +409,7 @@ void Restored_ClearSongs(void)
 void Restored_GoodSong(void)
 {
     good_song = good_song < 3 ? good_song + 1 : 1;
-    evil_music = 0;
+    ChangeSide(0);
     PlaySong(GOOD_SONGS + good_song);
 }
 
@@ -405,5 +417,5 @@ void Restored_EvilSong(void)
 {
     PlaySong(EVIL_SONGS + evil_song);
     evil_song = evil_song < 2 ? evil_song + 1 : 0;
-    evil_music = 1;
+    ChangeSide(1);
 }

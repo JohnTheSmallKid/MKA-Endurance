@@ -2,7 +2,6 @@
 #include "restored.h"
 
 #define ROUND_TUNE              19
-#define FINISH_HIM_TUNE         21
 #define JUKEBOX_BANK            5
 #define TUNES                   3
 #define LAUGH                   ((8 << 16) | 0xFF42)
