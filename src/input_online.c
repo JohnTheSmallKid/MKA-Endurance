@@ -1,6 +1,7 @@
 #ifdef INPUT_ONLINE
 
 #include "game.h"
+#include "language.h"
 #include "online_menu.h"
 #include "rollback.h"
 
@@ -687,18 +688,27 @@ const char *ScreenString(void *table, const char *key, ScreenText *text)
 
 static void DrawLoading(int for_opponent)
 {
-    static const char *const texts[2][4] = {
-        { "loading", "loading.", "loading..", "loading..." },
-        { "waiting for opponent", "waiting for opponent.", "waiting for opponent..", "waiting for opponent..." },
+    static const char *const texts[LANGUAGE_CHOICES][2] = {
+        { "loading", "waiting for opponent" },
+        { "CARGANDO", "ESPERANDO AL RIVAL" },
+        { "L\304DT", "WARTE AUF GEGNER" },
+        { "CHARGEMENT", "EN ATTENTE DU RIVAL" },
+        { "CARICAMENTO", "IN ATTESA DEL RIVALE" },
+        { "CARREGANDO", "ESPERANDO O RIVAL" },
     };
-    static int frames;
+    static char lines[2][32];
+    static int frames, line, shown;
     ScreenText *text = loading_text;
 
     if (text && text->class == TEXT_CLASS && text->type == TEXT_TYPE && IsLoading(text->source->key)) {
-        const char *now = texts[for_opponent][frames++ / LOADING_STEP % 4];
+        int step = frames++ / LOADING_STEP % 4 + 4 * for_opponent;
 
-        if (text->text != now)
-            SetScreenText(text, now);
+        if (text->text != lines[line] || step != shown) {
+            shown = step;
+            line ^= 1;
+            FormatText(lines[line], "%s%s", texts[Language_Texts][for_opponent], "..." + 3 - step % 4);
+            SetScreenText(text, lines[line]);
+        }
     }
     if (DRAWING_READY)
         DrawFrame();
@@ -1640,6 +1650,22 @@ void InputOnline_Draw(void)
 #ifdef INPUT_ONLINE_LOCAL_TEST
     TestDraw();
 #endif
+}
+
+#define DRAW_CALL           (*(volatile u32 *)0x00122A9C)
+#define GAMES_DRAW_CALL     0x0C049A50
+
+void InputOnline_DrawStep(int something_to_draw)
+{
+    u32 call = DRAW_CALL;
+
+    if (!something_to_draw)
+        return;
+    if (call == GAMES_DRAW_CALL || (call >> 26) != 3 || input_state == RUNNING || (GAME_FLAGS_4 & ONLINE_FLAG)) {
+        InputOnline_Draw();
+        return;
+    }
+    ((void (*)(void))((call & 0x03FFFFFF) << 2))();
 }
 
 static void AgreeOnDelay(void)

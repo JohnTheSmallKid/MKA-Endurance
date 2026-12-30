@@ -1,9 +1,9 @@
 #include "game.h"
+#include "language.h"
+#include "settings.h"
 #include "restored.h"
 
 void Endurance_DifficultyText(void);
-int Settings_Field(unsigned int mask, int shift);
-void Settings_SetField(unsigned int mask, int shift, int value);
 
 typedef struct {
     int stage;
@@ -41,12 +41,14 @@ typedef struct {
 #define OPTION_STAGES           13104
 #define WORDS_LADDER            0x33F9
 #define WORDS_STAGES            0x33FA
+#define WORDS_LANGUAGE          0x33FB
 
 enum { LADDER_PS2, LADDER_WII, LADDER_RANDOM, LADDER_CHOICES };
 enum { STAGES_ALL, STAGES_ARENAS, STAGES_KONQUEST, STAGE_CHOICES };
 
 static const char *ladder_words[] = { "PS2", "WII", "RANDOM" };
 static const char *stages_words[] = { "ALL", "ARENAS", "KONQUEST" };
+static const char *language_words[LANGUAGE_CHOICES] = { "ENGLISH", "ESPA\321OL", "DEUTSCH", "FRAN\307AIS", "ITALIANO", "PORTUGU\312S" };
 
 static int LadderChoice(void)
 {
@@ -68,11 +70,14 @@ static const unsigned char arenas[] = {
     STAGE_BATTLE_ARENA, STAGE_WASTELANDS, STAGE_REPTILES_LAIR, STAGE_HELL,
     STAGE_LUMBERMILL, STAGE_PYRAMID_TOP, STAGE_SKY_TEMPLE, STAGE_FALLING_CLIFF,
     STAGE_HELLS_FOUNDRY, STAGE_NETHERBELLY, STAGE_METEOR_STORM, STAGE_FIREWELL,
-    STAGE_SOUL_CHAMBER, STAGE_EVIL_TOWER, STAGE_OUTWORLD_SPIRE, STAGE_NEXUS, STAGE_PIT
+    STAGE_SOUL_CHAMBER, STAGE_EVIL_TOWER, STAGE_OUTWORLD_SPIRE, STAGE_NEXUS, STAGE_PIT,
+    STAGE_COURTYARD, STAGE_KUATAN, STAGE_WU_SHI, STAGE_LAVA_SHRINE, STAGE_MOLOCH_LAIR,
+    STAGE_LOST_TOMB, STAGE_LIVING_FOREST, STAGE_PORTAL, STAGE_FORTRESS, STAGE_DEAD_POOL,
+    STAGE_YIN_YANG, STAGE_SPIKE_ROOM
 };
 static const unsigned char konquest[] = {
     26, 27, 28, STAGE_MONOLITH_OF_DELIA, 30, 31, 32, 33, 34, STAGE_MONOLITH_OF_ARGUS,
-    37, 38, 39, 40, 41, 42
+    37, 38, 39, 40, 41, 42, STAGE_FROST_ROOM
 };
 static const unsigned char big_fighters[] = { ONAGA, GORO, KINTARO, MOLOCH, MOTARO, SHAO_KAHN, SHEEVA };
 
@@ -323,12 +328,16 @@ void Ladder_FixCostumes(char *player)
     int rung = LADDER_RUNG;
 
     Restored_SetLook(cpu, 0);
+    Restored_ForgetPick(cpu);
+    if (GAME_MODE != MODE_17)
+        SIDE_COSTUME(cpu) &= ~(ALT_COSTUME | ALT_PALETTE);
     Restored_FixMatchingCostumes(player);
     if (rung < 0 || rung >= RUNGS - 1 || GAME_MODE == MODE_17)
         return;
-    if (ladder_is_random && CURRENT_LADDER == our_ladder)
+    if (ladder_is_random && CURRENT_LADDER == our_ladder) {
         SIDE_COSTUME(cpu) = (SIDE_COSTUME(cpu) & ~(ALT_COSTUME | ALT_PALETTE)) | our_costumes[rung];
-    Restored_DressCpu(cpu, our_looks[rung]);
+        Restored_DressCpu(cpu, our_looks[rung]);
+    }
     if (Restored_LookOn(cpu) == Restored_LookOn(player) && SIDE_CHARACTER(cpu) == SIDE_CHARACTER(player) && SIDE_COSTUME(cpu) == SIDE_COSTUME(player))
         SIDE_COSTUME(cpu) ^= ALT_PALETTE;
 }
@@ -371,6 +380,10 @@ int Ladder_OptionWords(void *screen, int id, const char ***words)
     if (id == WORDS_STAGES) {
         *words = stages_words;
         return STAGE_CHOICES;
+    }
+    if (id == WORDS_LANGUAGE) {
+        *words = language_words;
+        return LANGUAGE_CHOICES;
     }
     return OptionWords(screen, id, words);
 }

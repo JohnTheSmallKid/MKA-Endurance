@@ -19,7 +19,7 @@ import java.io.IOException;
 
 public class MainActivity extends Activity {
     private static final int PICK_ORIGINAL = 1, PICK_NEW = 2;
-    private static final String NEW_NAME = "SLUS_214.10.MKA Endurance V1.6.iso";
+    private static final String NEW_NAME = "SLUS_214.10.MKA Endurance V1.7.iso";
 
     private static boolean working;
     private Uri original;

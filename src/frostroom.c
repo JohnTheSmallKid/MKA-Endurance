@@ -57,9 +57,7 @@ const char Restored_SpikeRoomScript[] = "spikeroom.mko";
 
 typedef struct { float x, y, z, radius; } Sphere;
 
-#define CURRENT_STAGE           (*(volatile int *)0x00660094)
 #define BACKGROUND              (*(char *volatile *)0x006600AC)
-#define FIGHT_CAMERA            (*(char *volatile *)0x0069EAE0)
 #define DRAWN_OBJECTS           ((void *)0x0064E024)
 #define ForEachObject           ((int (*)(void (*)(char *), void *))0x0012F4E0)
 #define DrawObject              ((void (*)(char *))0x0031DB60)
@@ -341,11 +339,13 @@ static void ShowRoom(char *model)
     }
 }
 
+#define IS_IN_ROOM              (STAGE_RECORD && (STAGE_RECORD[ROUND_ONE_TUNE] >> 8) == 0x5FF)
+
 static void DrawOne(char *object)
 {
     int stage = CURRENT_STAGE;
 
-    if ((stage == STAGE_FROST_ROOM || stage == STAGE_SPIKE_ROOM || stage == STAGE_MOLOCH_LAIR) &&
+    if (IS_IN_ROOM && (stage == STAGE_FROST_ROOM || stage == STAGE_SPIKE_ROOM || stage == STAGE_MOLOCH_LAIR) &&
         object == BACKGROUND && OBJECT_MODEL(object) && FIGHT_CAMERA)
         ShowRoom(OBJECT_MODEL(object));
     DrawObject(object);
@@ -399,7 +399,7 @@ static void DrawOneHeldEffect(char *holder)
 
 void Restored_DrawEffects(void)
 {
-    if (CURRENT_STAGE != STAGE_FROST_ROOM) {
+    if (CURRENT_STAGE != STAGE_FROST_ROOM || !IS_IN_ROOM) {
         DrawAllEffects();
         return;
     }

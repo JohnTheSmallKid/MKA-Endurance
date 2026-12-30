@@ -53,6 +53,11 @@ void Restored_SelectOpens(void)
     Restored_SetLook(PLAYER_2, 0);
 }
 
+void Restored_ForgetPick(char *player)
+{
+    picked[player == PLAYER_2] = NOBODY;
+}
+
 int Restored_SelectSide(char *player)
 {
     int side = (player == PLAYER_2);

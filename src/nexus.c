@@ -142,6 +142,8 @@ void Restored_StopScream(void)
 
 void Restored_ScriptVoice(void)
 {
+    if (IN_TRAP && (CURRENT_STAGE == STAGE_PIT || CURRENT_STAGE >= STAGE_COURTYARD))
+        Restored_StopScream();
     ScriptVoice();
     if (IN_TRAP)
         last_scream = SCRIPT_ANSWER;

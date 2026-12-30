@@ -9,7 +9,7 @@ import threading
 
 TITLE = "MKA Endurance Repacker"
 PATCH_NAME = "MKA_Endurance.patch"
-NEW_NAME = "SLUS_214.10.MKA Endurance V1.6.iso"
+NEW_NAME = "SLUS_214.10.MKA Endurance V1.7.iso"
 PATCH_MAGIC = b"MKAEPAT1"
 SECTOR = 2048
 CHUNK = 16 << 20

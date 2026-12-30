@@ -49,9 +49,6 @@ FX_KEY(YinYang, "yinyang_fx.mko")
 ANIMS_KEY(YinYang, "yinyang_anims.sec")
 ARCHIVE(YinYang, { &YinYang_fx, 0, 0 }, { &YinYang_anims, 0, 0 })
 
-#define SCRIPT_ARGS     (*(int **)0x0064E808)
-#define SCRIPT_RESULT   (*(int **)0x0064E80C)
-
 void Restored_InDoorway(void)
 {
     const float *spot = (const float *)SCRIPT_ARGS[1];
@@ -83,12 +80,9 @@ void Restored_SetStageState(void)
 }
 
 #define ENDING_PROCESS          0x7E34
-#define ENDING_FRAMES           180.0f
+#define ENDING_FRAMES           60.0f
 #define RoundOver               ((void (*)(void))0x00141290)
 #define PlayEndTune             ((void (*)(void))0x00129BB0)
-#define MUSIC_HANDLE            (*(volatile int *)0x0064DF0C)
-#define STAGE_RECORD            (*(int *volatile *)0x0066008C)
-#define END_TUNE                (0x58 / 4)
 #define NO_TUNE                 (-1)
 
 void Restored_EndTune(void)
@@ -103,17 +97,16 @@ static void EndingProcess(void)
     WaitFrames(ENDING_FRAMES);
     record = STAGE_RECORD;
     tune = record[END_TUNE];
-    playing = MUSIC_HANDLE;
+    playing = STAGE_MUSIC_HANDLE;
     record[END_TUNE] = NO_TUNE;
-    MUSIC_HANDLE = 0;
+    STAGE_MUSIC_HANDLE = 0;
     RoundOver();
     WaitFrames(50.0f);
     if (STAGE_RECORD == record) {
         record[END_TUNE] = tune;
-        if (!MUSIC_HANDLE)
-            MUSIC_HANDLE = playing;
+        if (!STAGE_MUSIC_HANDLE)
+            STAGE_MUSIC_HANDLE = playing;
     }
-    Restored_TrapFade(40, 0);
     for (;;)
         WaitFrames(1000.0f);
 }
@@ -150,7 +143,7 @@ void Restored_LeaveTree(void)
     }
 }
 
-#define PIECES                  36
+#define PIECES                  60
 #define PIECE_GRAVITY           0.003f
 #define PIECE_HEIGHT            0.15f
 #define PIECE_BOUNCE            0.45f
@@ -234,6 +227,72 @@ static void StartPieces(float height)
     piece_height = height;
     KillProcesses(PIECE_PROCESS);
     CreateProcess(PIECE_PROCESS, PIECE_PRIORITY, PiecesProcess, 0, 0);
+}
+
+#define CUT_PROCESS             0x7E37
+#define BODY_PARTS              15
+#define HEAD_BONE               14
+#define SPARE_BONE              13
+#define CUT_GRAVITY             -0.003f
+#define CUT_SPIN                0.15f
+#define SCRIPT_FIGHTER          (*(Fighter *volatile *)0x0064DFC0)
+
+static Player *cut_player;
+static Vector3 cut_speed;
+static float cut_spread;
+
+static float Around(float middle, float spread)
+{
+    return middle + spread * (float)(Random(2001) - 1000) * 0.001f;
+}
+
+static void CutProcess(void)
+{
+    static Vector3 away = { 0.0f, -1000.0f, 0.0f };
+    Player *player = cut_player;
+    void *body = player->body, *set, *part;
+    Vector3 speed;
+    int bone;
+
+    PrepareBodyParts(player);
+    set = GetBodyPartSet(player, 3, 0x6028);
+    for (bone = 0; set && bone < BODY_PARTS; bone++) {
+        if (bone == SPARE_BONE) {
+            part = DetachBodyPart(body, bone, 1);
+            if (part)
+                SetPartForce(part, &away);
+            continue;
+        }
+        speed.x = Around(cut_speed.x, cut_spread);
+        speed.y = 0.0f;
+        speed.z = Around(cut_speed.z, cut_spread);
+        part = ThrowBodyPart(body, bone, &speed, set, 0, 0, 0, 1, CUT_GRAVITY, 0.0f, 0.0f);
+        HideBodyBone(body, bone, bone == HEAD_BONE);
+        if (!part)
+            continue;
+        speed.x = Around(0.0f, CUT_SPIN);
+        speed.y = Around(0.0f, CUT_SPIN);
+        speed.z = Around(0.0f, CUT_SPIN);
+        SetPartVelocity(part, &speed);
+    }
+    for (;;)
+        WaitFrames(1000.0f);
+}
+
+void Restored_CutUp(void)
+{
+    Player *player = (Player *)SCRIPT_ARGS[1];
+
+    if (player != PLAYER_1 && player != PLAYER_2)
+        player = SCRIPT_FIGHTER == PLAYER_1->fighter ? PLAYER_1 : PLAYER_2;
+    if (!player->fighter || !player->body)
+        return;
+    Restored_StopScream();
+    cut_player = player;
+    cut_speed = *(Vector3 *)SCRIPT_ARGS[2];
+    cut_spread = ((float *)SCRIPT_ARGS)[3];
+    KillProcesses(CUT_PROCESS);
+    CreateBigProcess(CUT_PROCESS, PIECE_PRIORITY, CutProcess, 0, 0);
 }
 
 #define STATUE_PROCESS          0x7E35
@@ -356,6 +415,8 @@ void Restored_HideParts(void)
 #define COLUMN_SKULL            45
 #define COLUMN_PIECE            110
 #define COLUMN_PIECES           9
+#define SKULL_PIECE             160
+#define SKULL_PIECES            6
 #define COLUMN_PIECE_HEIGHT     0.3f
 #define COLUMN_REACH            1.5f
 #define KNOCKED_SPEED           0.07f
@@ -388,17 +449,19 @@ int Restored_IsColumnPart(int part)
 {
     if (part >= COLUMN_SHAFT && part < COLUMN_SHAFT + COLUMNS)
         return column_broken[part - COLUMN_SHAFT];
-    return part >= COLUMN_PIECE && part < COLUMN_PIECE + COLUMNS * COLUMN_PIECES;
+    return (part >= COLUMN_PIECE && part < COLUMN_PIECE + COLUMNS * COLUMN_PIECES) ||
+           (part >= COLUMN_SKULL && part < COLUMN_SKULL + COLUMNS && column_broken[part - COLUMN_SKULL]) ||
+           (part >= SKULL_PIECE && part < SKULL_PIECE + COLUMNS * SKULL_PIECES);
 }
 
-static void FadeRubble(int column)
+static void FadeRubble(int column, int first, int count)
 {
-    int i, first = COLUMN_PIECE + column * COLUMN_PIECES;
+    int i;
     int alpha = 255 - (column_time[column] - RUBBLE_FRAMES) * RUBBLE_FADES;
 
     if (alpha > 255 || alpha <= -RUBBLE_FADES)
         return;
-    for (i = first; i < first + COLUMN_PIECES; i++) {
+    for (i = first; i < first + count; i++) {
         char *piece = PartObject(STAGE_MODEL, i);
 
         if (!piece)
@@ -412,13 +475,12 @@ static void FadeRubble(int column)
     }
 }
 
-static void BreakColumn(int column, float x, float z)
+static void Shatter(int whole, int first, int count, float lower, float x, float z)
 {
-    int i, first = COLUMN_PIECE + column * COLUMN_PIECES;
+    int i;
 
-    DrawPart(COLUMN_SHAFT + column, 0);
-    MakePartObject(STAGE_MODEL, COLUMN_SKULL + column);
-    for (i = 0; i < COLUMN_PIECES; i++) {
+    DrawPart(whole, 0);
+    for (i = 0; i < count; i++) {
         char *piece;
         float speed[3], *spin;
 
@@ -426,6 +488,8 @@ static void BreakColumn(int column, float x, float z)
         piece = PartObject(STAGE_MODEL, first + i);
         if (!piece)
             continue;
+        piece[8] |= 2;
+        PIECE_Y(piece) -= lower;
         speed[0] = (*(float *)(piece + 0x30) - x) * (0.09f + 0.012f * (i % 4));
         speed[1] = 0.02f + 0.008f * (i % 3);
         speed[2] = (*(float *)(piece + 0x38) - z) * (0.09f + 0.012f * ((i + 2) % 4));
@@ -438,6 +502,12 @@ static void BreakColumn(int column, float x, float z)
     }
     StartPieces(COLUMN_PIECE_HEIGHT);
     PlaySound(CRUMBLE);
+}
+
+static void BreakColumn(int column, float x, float z)
+{
+    MakePartObject(STAGE_MODEL, COLUMN_SKULL + column);
+    Shatter(COLUMN_SHAFT + column, COLUMN_PIECE + column * COLUMN_PIECES, COLUMN_PIECES, 0.0f, x, z);
     ShakeCamera(3, 0.03f);
 }
 
@@ -450,6 +520,8 @@ static void ColumnsProcess(void)
 
     for (i = 0; i < COLUMNS * COLUMN_PIECES; i++)
         DrawPart(COLUMN_PIECE + i, 0);
+    for (i = 0; i < COLUMNS * SKULL_PIECES; i++)
+        DrawPart(SKULL_PIECE + i, 0);
     for (;;) {
         for (n = 0; n < 2; n++) {
             Player *player = n ? PLAYER_2 : PLAYER_1;
@@ -484,7 +556,8 @@ static void ColumnsProcess(void)
                 continue;
             if (column_time[i] < 1000)
                 column_time[i]++;
-            FadeRubble(i);
+            FadeRubble(i, COLUMN_PIECE + i * COLUMN_PIECES, COLUMN_PIECES);
+            FadeRubble(i, SKULL_PIECE + i * SKULL_PIECES, SKULL_PIECES);
             if (column_fall[i] >= SKULL_FALLS)
                 continue;
             column_speed[i] = by;
@@ -496,6 +569,8 @@ static void ColumnsProcess(void)
                 skull[8] |= 2;
                 PIECE_Y(skull) -= by;
             }
+            if (column_fall[i] >= SKULL_FALLS)
+                Shatter(COLUMN_SKULL + i, SKULL_PIECE + i * SKULL_PIECES, SKULL_PIECES, SKULL_FALLS, at[i][0], at[i][1]);
         }
         WaitFrames(1.0f);
     }

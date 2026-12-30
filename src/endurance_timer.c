@@ -92,6 +92,9 @@ int Endurance_TimerTick(void)
 {
     Restored_PitKeepFightersIn();
     Restored_Faces();
+#ifdef AIR_TEST
+    AirTest_Tick();
+#endif
 #ifdef INPUT_ONLINE
     InputOnline_Tick();
 #endif

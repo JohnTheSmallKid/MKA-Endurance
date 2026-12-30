@@ -2,9 +2,7 @@
 #include "restored.h"
 #include "shared.h"
 
-#define SCRIPT_ARGS     (*(int **)0x0064E808)
 #define SCRIPT_FLOATS   (*(float **)0x0064E808)
-#define SCRIPT_RESULT   (*(int **)0x0064E80C)
 #define BODY(n)         (*(GameObject *volatile *)((n) ? 0x006601A8 : 0x00660160))
 
 #define POSITION(object)        ((float *)((char *)(object) + 0xC0))
@@ -102,7 +100,6 @@ static void Face(GameObject *object, float x, float y, float z)
     FLAGS(object) |= HAS_ANGLES;
 }
 
-#define FIGHT_CAMERA            (*(char *volatile *)0x0069EAE0)
 #define FrameMatrix             ((const float *(*)(void *frame))0x001A7580)
 
 #define FISH_HEIGHT             -1.25f
@@ -278,10 +275,14 @@ static void StartPiranha(int n, GameObject *body)
     FLAGS(fish) = (FLAGS(fish) & ~HIDDEN) | HAS_POSITION | HAS_SPEED | HAS_ANGLES;
 }
 
+#define HIT_VOICE               69
+
 static void PiranhasProcess(void)
 {
     int frame, i, bite = 15, victim = eaten.object == BODY(1);
 
+    Restored_StopScream();
+    PlayerVoice(VOICES_OF(victim), HIT_VOICE);
     PlaySound(SPLASH_SOUND);
     for (frame = 0; frame < 420; frame++) {
         GameObject *body = StillValid(&eaten);
@@ -298,10 +299,6 @@ static void PiranhasProcess(void)
             PlaySound(BITE_SOUND + Random(2));
             bite += 15 + Random(10);
         }
-        if (frame == 0 || frame == 25)
-            PlayerVoice(VOICES_OF(victim), frame == 0 ? 0x38 : 0x37);
-        if (frame == 70)
-            Restored_Scream(VOICES_OF(victim));
         WaitFrames(1.0f);
     }
     for (;;)
@@ -344,12 +341,9 @@ void Restored_Piranhas(void)
     CreateBigProcess(PIRANHA_PROCESS, PIRANHA_PRIORITY, PiranhasProcess, 0, 0);
 }
 
-#define STAGE_RECORD          (*(int *volatile *)0x0066008C)
 #define ROUND_MUSIC             (0x5C / 4)
 #define ROUND_END_MUSIC         (0x60 / 4)
-#define END_TUNE                (0x58 / 4)
 #define ROUND                   (*(volatile int *)0x006602CC)
-#define MUSIC_HANDLE            (*(volatile int *)0x0064DF0C)
 #define StopSound               ((int (*)(int handle))0x00315BD0)
 int Game_StartSound(int a, int b, int c, int d, int e, float volume);
 #define FIRST_SONG              ((5 << 16) | 0xFF34)
@@ -367,12 +361,12 @@ static void PlaySong(int id)
     for (i = 0; i < 14; i++)
         request[i] = numbers[i];
     request[1] = request[3] = 0x3F800000;
-    if (MUSIC_HANDLE && SoundStillPlaying(MUSIC_HANDLE))
-        StopSound(MUSIC_HANDLE);
-    MUSIC_HANDLE = 0;
+    if (STAGE_MUSIC_HANDLE && SoundStillPlaying(STAGE_MUSIC_HANDLE))
+        StopSound(STAGE_MUSIC_HANDLE);
+    STAGE_MUSIC_HANDLE = 0;
     request[0] = id;
     if (Restored_SoundRequest(request))
-        MUSIC_HANDLE = Game_StartSound(request[10], request[5], request[12], request[11], request[13],
+        STAGE_MUSIC_HANDLE = Game_StartSound(request[10], request[5], request[12], request[11], request[13],
                                        ((float *)request)[1]);
 }
 

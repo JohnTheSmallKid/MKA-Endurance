@@ -321,6 +321,7 @@ int Endurance_PlaySound(int sound);
 #define SetSpriteAlpha          ((void (*)(GameObject *sprite, int alpha))0x00183B10)
 void Game_SetTextScale(GameObject *text, float x, float y);
 #define SetTextScale            Game_SetTextScale
+#define GetLanguage             ((int (*)(void))0x00182E30)
 #define GetLanguageColumn       ((int (*)(void))0x00182E70)
 #define CreateProcess           ((GameObject *(*)(int id, int priority, void (*function)(void), int data_size, void *data))0x0012DDA0)
 #define CreateBigProcess        ((GameObject *(*)(int id, int priority, void (*function)(void), int data_size, void *data))0x0012DCC0)

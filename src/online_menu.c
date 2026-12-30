@@ -2,6 +2,8 @@
 
 #include "game.h"
 #include "online_menu.h"
+#include "language.h"
+#include "settings.h"
 
 #define FindScreenString    ((const char *(*)(void *table, const char *key))0x00240370)
 
@@ -12,13 +14,21 @@ enum { ROW_DELAY, ROW_ROLLBACK, ROW_NUMBERS, ROW_BACK, ROWS };
 
 static const char *const usual_text[ROWS] = { "Resume", "MoveList", 0, "QUIT_GAME_title" };
 
+enum { TITLE, BACK, ROLLBACK, NUMBERS, DELAY, ON, OFF, WORDS };
+static const char *const words[LANGUAGE_CHOICES][WORDS] = {
+    { "ONLINE SETTINGS", "BACK", "ROLLBACK", "SHOW NUMBERS", "INPUT DELAY", "ON", "OFF" },
+    { "OPCIONES ONLINE", "VOLVER", "ROLLBACK", "VER DATOS", "RETARDO", "S\315", "NO" },
+    { "ONLINE-OPTIONEN", "ZUR\334CK", "ROLLBACK", "WERTE ZEIGEN", "VERZ\326GERUNG", "AN", "AUS" },
+    { "OPTIONS EN LIGNE", "RETOUR", "ROLLBACK", "VOIR LES INFOS", "D\311LAI", "OUI", "NON" },
+    { "OPZIONI ONLINE", "INDIETRO", "ROLLBACK", "MOSTRA DATI", "RITARDO", "S\314", "NO" },
+    { "OP\307\325ES ONLINE", "VOLTAR", "ROLLBACK", "VER DADOS", "ATRASO", "SIM", "N\303O" },
+};
+
 static int open;
 static char texts[ROWS][2][32];
 static unsigned char shown[ROWS];
 
 int InputOnline_IsShared(void);
-int Settings_Online(void);
-void Settings_KeepOnline(int bits);
 
 int OnlineMenu_Delay(void)          { return Settings_Online() & 0xF; }
 int OnlineMenu_RollbackOff(void)    { return Settings_Online() & 0x10; }
@@ -74,6 +84,7 @@ int OnlineMenu_Check(int number)
 
 static const char *RowText(void *table, int row)
 {
+    const char *const *word = words[Language_Texts];
     char *text;
 
     if (!open && usual_text[row])
@@ -81,17 +92,17 @@ static const char *RowText(void *table, int row)
     shown[row] ^= 1;
     text = texts[row][shown[row]];
     if (!open)
-        FormatText(text, "ONLINE SETTINGS");
+        FormatText(text, word[TITLE]);
     else if (row == ROW_BACK)
-        FormatText(text, "BACK");
+        FormatText(text, word[BACK]);
     else if (row == ROW_ROLLBACK)
-        FormatText(text, OnlineMenu_RollbackOff() ? "ROLLBACK: OFF" : "ROLLBACK: ON");
+        FormatText(text, "%s: %s", word[ROLLBACK], word[OnlineMenu_RollbackOff() ? OFF : ON]);
     else if (row == ROW_NUMBERS)
-        FormatText(text, OnlineMenu_NumbersOff() ? "SHOW NUMBERS: OFF" : "SHOW NUMBERS: ON");
+        FormatText(text, "%s: %s", word[NUMBERS], word[OnlineMenu_NumbersOff() ? OFF : ON]);
     else if (OnlineMenu_Delay())
-        FormatText(text, "INPUT DELAY: %d", OnlineMenu_Delay());
+        FormatText(text, "%s: %d", word[DELAY], OnlineMenu_Delay());
     else
-        FormatText(text, "INPUT DELAY: AUTO");
+        FormatText(text, "%s: AUTO", word[DELAY]);
     return text;
 }
 

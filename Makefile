@@ -10,7 +10,7 @@ SRC = src
 OUT = out
 
 CFLAGS = -O2 -G0 -mno-abicalls -fno-pic -ffreestanding -nostdlib -fno-builtin -Wall -I$(SRC) -DOWN_SERVER -DINPUT_ONLINE
-CODE_AREA_SIZE = 0x3B000
+CODE_AREA_SIZE = 0x3D000
 SMALL = morestages yinyang endurance_menu endurance_win endurance_banners endurance_loading frostroom endurance_swap
 $(SMALL:%=$(OUT)/%.o): CFLAGS += -Os -fno-math-errno
 

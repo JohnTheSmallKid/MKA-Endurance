@@ -21,7 +21,7 @@ import (
 const (
 	title       = "MKA Endurance Repacker"
 	patchName   = "MKA_Endurance.patch"
-	outName     = "SLUS_214.10.MKA Endurance V1.6.iso"
+	outName     = "SLUS_214.10.MKA Endurance V1.7.iso"
 	sector      = 2048
 	chunk       = 4 << 20
 	dvd5Sectors = 2295104

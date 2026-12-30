@@ -29,6 +29,8 @@ And adds:
 - Fighters blink, except the ones with glowing or covered eyes.
 - LADDER and STAGES in Options > Gameplay: the PS2's arcade ladders, the
   Wii's, or random ones, and which stages they use.
+- LANGUAGE in Options > Video: English, Spanish, German, French, Italian
+  and Brazilian Portuguese.
 - The Xbox button layout, in the controller settings. Each player gets
   their own.
 - Widescreen that stays on after you save it.
@@ -118,7 +120,10 @@ Credits
 - 972oTev, for Human-Ghost Liu Kang.
 - X-9, for Motaro and Sheeva's green blood and textures.
 - JayohJay, for Daegon's face damage fix and Monster's announcer clip.
-- TeriosKrim, for Monster's green player 2 palette.
+- TeriosKrim, for Monster's green palette.
+- Gledson999 (Canal Retro Jogos) and Brazilian Warriors, for the
+  Brazilian Portuguese translation, made with Swuforce's tool, and
+  thanks to gdkchan.
 - ermaccer again, for the Sub-Zero face fix.
 - Midway for Mortal Kombat: Armageddon, Deception, Deadly Alliance and the
   Wii's Endurance mode.

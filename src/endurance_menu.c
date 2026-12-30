@@ -1,4 +1,5 @@
 #include "game.h"
+#include "language.h"
 #include "endurance.h"
 
 typedef struct MenuKey {
@@ -66,7 +67,7 @@ static const char *const WII_SCENE_GROUPS[3] = { CYRAX_GROUP, RAIDEN_GROUP, SHAO
 
 void Endurance_LoadMenuScreen(const char *path, int pool)
 {
-    int i;
+    int i, translated = Language_Switch();
 
     Endurance_ReturnFonts();
 
@@ -79,12 +80,13 @@ void Endurance_LoadMenuScreen(const char *path, int pool)
     }
     Trace_Start();
     Trace(TRACE_MENU_START);
-    SelectArchive((void *)&Endurance_MenuToc);
+    SelectArchive(translated ? SCREEN_TABLE : (void *)&Endurance_MenuToc);
     Trace(TRACE_MENU_SELECTED);
     LoadSceneGroup(pool, KEY_COMMON->name, 0);
     Trace(TRACE_MENU_COMMON);
     LoadSceneGroup(pool, KEY_MAIN_MENU->name, 0);
     Trace(TRACE_MENU_MAIN_MENU);
+    SelectArchive((void *)&Endurance_MenuToc);
     LoadSceneGroup(pool, WII_SCENE_GROUPS[i - FIRST_WII_SCENE], 0);
     Trace(TRACE_MENU_SCENE);
     FinishLoading(pool);

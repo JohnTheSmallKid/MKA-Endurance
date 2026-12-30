@@ -17,6 +17,7 @@ What else is in it:
 - Fighters blink now, on character select too. Everyone except Moloch and the ones with masks or covered eyes, like Blaze and the cyborgs.
 - Arcade ladders on Options > Gameplay. LADDER picks the PS2's ladders, the Wii's (two the PS2 never had, and Khameleon shows up on three), or random, where the fighters, stages and their costumes and palettes are all rolled. STAGES (all, arenas or Konquest only) rerolls the stages on any of them, Endurance too.
 - The Xbox button layout. Pick PS2 or Xbox in the controller settings, each player gets their own, and the button prompts and move list follow it. It uses the Xbox version's own button art.
+- Languages. LANGUAGE in Options > Video has English, Spanish, German, French, Italian and Brazilian Portuguese, and it saves with your profile.
 - Widescreen actually stays on now. Your setting gets saved with your profile instead of resetting every boot. Your memory card still works with the regular game.
 
 And fixes for the game itself:
@@ -141,7 +142,8 @@ Please don't port this into recompilations. It's made for real PS2 hardware and 
 - 972oTev, for Human-Ghost Liu Kang
 - X-9, for Motaro and Sheeva's green blood and textures
 - JayohJay, for Daegon's face damage fix and Monster's announcer clip
-- TeriosKrim, for Monster's green player 2 palette
+- TeriosKrim, for Monster's green palette
+- Gledson999 (Canal Retro Jogos) and Brazilian Warriors, for the Brazilian Portuguese translation, made with Swuforce's tool, and thanks to gdkchan
 - NCU, for Nexus and The Pit loading screen pictures
 - A few 3D MK Nexus members for helping out with testing
 - BOBCAMO, for letting me use his PC for most of this

@@ -1,11 +1,8 @@
 #include "game.h"
 #include "restored.h"
 
-#define STAGE_RECORD            (*(int *volatile *)0x0066008C)
-#define ROUND_ONE_TUNE          18
 #define ROUND_TUNE              19
 #define FINISH_HIM_TUNE         21
-#define END_TUNE                22
 #define JUKEBOX_BANK            5
 #define TUNES                   3
 #define LAUGH                   ((8 << 16) | 0xFF42)
@@ -35,6 +32,8 @@ static int KlassicNumber(int stage)
 {
     int i;
 
+    if (stage == STAGE_BATTLE_ARENA)
+        stage = STAGE_PORTAL;
     for (i = 0; i < (int)sizeof(klassic_stages); i++)
         if (klassic_stages[i] == stage)
             return i;

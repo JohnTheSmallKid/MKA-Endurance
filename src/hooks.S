@@ -103,12 +103,14 @@ look_archive_side:
     .globl  look_bar_name_1
 look_bar_name_1:
     KEEP_ARGUMENTS
-    move    $a1, $a2
+    sd      $v1, 56($sp)
+    move    $a1, $v0
     jal     Restored_BarName
     li      $a0, 0
     GET_ARGUMENTS
+    ld      $v1, 56($sp)
     move    $a2, $v0
-    j       0x0016F990
+    jr      $ra
     addiu   $sp, $sp, 64
 
     .globl  look_bar_name_2

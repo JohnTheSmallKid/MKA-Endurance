@@ -55,7 +55,17 @@ typedef struct {
 #define CHARACTER_KHAMELEON         65
 #define CHARACTER_COUNT             66
 
-#define LOOK_COUNT                  19
+#define LOOK_COUNT                  20
+
+enum {
+    LOOK_SKULL_SCORPION = 8,
+    LOOK_MONSTER = 14,
+    LOOK_RED_SMOKE = 16,
+    LOOK_GHOST = 18,
+    LOOK_GREEN_MONSTER = 20
+};
+#define IS_MONSTER(look)            ((look) == LOOK_MONSTER || (look) == LOOK_GREEN_MONSTER)
+
 #define LOOK_GROUPS                 14
 #define LOOK_KEYS                   4
 
@@ -81,6 +91,7 @@ void Restored_SelectBlink(char *player);
 void Restored_EyeGlow(char *body, int on);
 int Restored_LookOn(char *player);
 void Restored_SetLook(char *player, int look);
+void Restored_ForgetPick(char *player);
 int Restored_NextModel(char *player);
 void Restored_NextColours(char *player);
 int Restored_HasOnePalette(char *player);

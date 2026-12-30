@@ -13,9 +13,6 @@ enum { REST, BLINK, GRIN, PAIN, PSYCHO, SNARL, FACES };
 #define BLINK_FRAMES            6
 #define BLINK_EVERY             170
 
-#define SKULL_SCORPION          8
-#define MONSTER                 14
-
 #define FIELD(p, offset)        (*(volatile unsigned int *)((char *)(p) + (offset)))
 #define FACE_PROCESS(fighter)   FIELD(fighter, 0x90)
 #define FACE_PROCESS_ID(fighter) FIELD(fighter, 0x94)
@@ -127,7 +124,7 @@ static int HasFace(Player *player)
 {
     int look = Restored_LookOn((char *)player);
 
-    return look != SKULL_SCORPION && look != MONSTER;
+    return look != LOOK_SKULL_SCORPION && !IS_MONSTER(look);
 }
 
 static void PlayFace(char *fighter, unsigned int animation)

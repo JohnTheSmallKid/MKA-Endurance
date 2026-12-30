@@ -98,7 +98,6 @@ void Restored_PitKeepFightersIn(void)
     KeepInside(PLAYER_BODY(1), walls, count);
 }
 
-#define SCRIPT_ARGUMENTS    (*(int **)0x0064E808)
 #define ScriptFade          ((void (*)(int frames, int sound))0x001844A0)
 #define ENDURANCE_MODE      0x12
 #define GAME_MODE_PRACTICE  4
@@ -119,7 +118,7 @@ void Restored_TrapFade(int frames, int sound)
 
 void Restored_ScriptFade(void)
 {
-    int *arguments = SCRIPT_ARGUMENTS;
+    int *arguments = SCRIPT_ARGS;
 
     Restored_TrapFade(arguments[1], arguments[2]);
 }

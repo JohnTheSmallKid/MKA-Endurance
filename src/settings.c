@@ -1,4 +1,6 @@
 #include "game.h"
+#include "language.h"
+#include "settings.h"
 #include "online_menu.h"
 
 #define MOD_SETTINGS            (*(volatile unsigned int *)0x006B6FB4)
@@ -29,6 +31,18 @@ void Settings_KeepOnline(int bits)
     MOD_SETTINGS = SETTINGS_TAG | (Settings() & ~0x3F00) | (bits & 0x3F) << 8;
 }
 #endif
+
+int Settings_Language(void)
+{
+    unsigned int word = Settings();
+    int language = (word >> 3 & 1) | (word >> 14 & 3) << 1;
+    return language < LANGUAGE_CHOICES ? language : ENGLISH;
+}
+
+void Settings_KeepLanguage(int language)
+{
+    MOD_SETTINGS = SETTINGS_TAG | (Settings() & ~0xC008) | (language & 1) << 3 | (language >> 1 & 3) << 14;
+}
 
 static void KeepSetting(unsigned int bit, int on)
 {

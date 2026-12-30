@@ -12,6 +12,22 @@ Game_PlayAnimationBlended:
     j       0x001EBA10
     mov.s   $f12, $f14
 
+    .equ    LANGUAGE_STRINGS, 93
+    .globl  Language_String
+Language_String:
+    li      $2, 1
+    bne     $4, $2, 1f
+    sltiu   $2, $5, LANGUAGE_STRINGS
+    beqz    $2, 1f
+    lw      $3, Language_Texts
+    li      $2, LANGUAGE_STRINGS
+    mult    $3, $2
+    mflo    $3
+    addu    $5, $5, $3
+1:  addiu   $sp, $sp, -0x30
+    j       0x00215818
+    sd      $31, 0x20($sp)
+
     .globl  Game_PutInStageLevel
 Game_PutInStageLevel:
     j       0x0021D910
@@ -130,6 +146,48 @@ sound_done:
     lw      $2, input_sound
     jr      $ra
     addiu   $sp, $sp, 80
+
+    .macro room_name name, register
+    .globl  Rooms_\name
+Rooms_\name:
+    addiu   $sp, $sp, -80
+    sd      $ra, 0($sp)
+    sd      $4, 8($sp)
+    sd      $5, 16($sp)
+    sd      $6, 24($sp)
+    sd      $7, 32($sp)
+    sd      $8, 40($sp)
+    sd      $9, 48($sp)
+    sd      $25, 56($sp)
+    jal     Rooms_Name
+    move    $4, $\register
+    ld      $ra, 0($sp)
+    ld      $4, 8($sp)
+    ld      $5, 16($sp)
+    ld      $6, 24($sp)
+    ld      $7, 32($sp)
+    ld      $8, 40($sp)
+    ld      $9, 48($sp)
+    ld      $25, 56($sp)
+    addiu   $sp, $sp, 80
+    .endm
+
+    room_name Copy, 5
+    j       0x001DF378
+    move    $5, $2
+    room_name Title, 5
+    jr      $25
+    move    $5, $2
+    room_name Line, 8
+    j       0x001DE4B0
+    move    $8, $2
+
+    .globl  Draw_Step
+Draw_Step:
+    jal     InputOnline_DrawStep
+    move    $4, $2
+    j       0x00122AA8
+    nop
 
     .macro before name, address, function
     .globl  Before_\name

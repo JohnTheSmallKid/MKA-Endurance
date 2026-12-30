@@ -33,13 +33,11 @@ Look Restored_Looks[LOOK_COUNT] __attribute__((section(".data"))) = {
     { SMOKE,    1, MODEL_NORMAL, "look_smoke_2.ssf" },
     { LIU_KANG, 1, 2, "look_liukang_2.ssf" },
     { SUB_ZERO, 1, 2, "look_subzero_2.ssf" },
+    { SCORPION, 0, 3, "look_scorpion_4.ssf" },
 };
 
-#define GHOST_LOOK              18
 #define GHOST_NAME              "GHOST"
-#define MONSTER_LOOK            14
 #define MONSTER_NAME            "MONSTER"
-#define SMOKE_LOOK              16
 #define MONSTER_CALL            0x0008FF40
 
 static int look_on[2];
@@ -107,7 +105,9 @@ void Restored_NextColours(char *player)
 
 int Restored_HasOnePalette(char *player)
 {
-    return Restored_LookOn(player) == SMOKE_LOOK;
+    int look = Restored_LookOn(player);
+
+    return look == LOOK_RED_SMOKE || look == LOOK_GREEN_MONSTER;
 }
 
 void Restored_WearLook(char *player)
@@ -172,7 +172,7 @@ void Restored_SelectSideArchive(void *archive, int side)
 
 static const char *LookName(int look, const char *name)
 {
-    return look == MONSTER_LOOK ? MONSTER_NAME : look == GHOST_LOOK ? GHOST_NAME : name;
+    return IS_MONSTER(look) ? MONSTER_NAME : look == LOOK_GHOST ? GHOST_NAME : name;
 }
 
 const char *Restored_NameOf(char *player, const char *name)
@@ -216,7 +216,9 @@ int Restored_WinText(char *out, const char *format, const char *name)
 
 int Restored_PickCall(char *player, int sound)
 {
-    return Restored_LookOn(player) == MONSTER_LOOK ? MONSTER_CALL : sound;
+    int look = Restored_LookOn(player);
+
+    return IS_MONSTER(look) ? MONSTER_CALL : sound;
 }
 
 #define BONE_LIST(body)         (*(unsigned int ***)((body) + 0x50))

@@ -46,7 +46,6 @@ const char Restored_WuShiScript[] = "canvastraining.mko";
 const char Restored_LavaShrineScript[] = "lavashrine.mko";
 const char Restored_MolochLairScript[] = "molochlair.mko";
 
-#define CURRENT_STAGE           (*(volatile int *)0x00660094)
 #define FIRST_TREE              7
 #define MoveShapes(object, part, moves, repeats) \
     ((void *(*)(void *, int, const ShapeMoves *, int))0x00158730)(object, part, moves, repeats)
