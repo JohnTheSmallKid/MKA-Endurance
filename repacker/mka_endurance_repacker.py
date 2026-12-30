@@ -1,4 +1,5 @@
 import hashlib
+import json
 import lzma
 import os
 import shutil
@@ -22,6 +23,39 @@ class RepackError(Exception):
     pass
 
 
+LANGUAGE_IDS = {0x07: "de", 0x09: "en", 0x0A: "es", 0x0C: "fr", 0x10: "it", 0x16: "pt"}
+
+
+def bundled_file(name):
+    return os.path.join(getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__))), name)
+
+
+def system_language():
+    if sys.platform == "win32":
+        import ctypes
+        return LANGUAGE_IDS.get(ctypes.windll.kernel32.GetUserDefaultUILanguage() & 0x3FF, "en")
+    for name in ("LC_ALL", "LC_MESSAGES", "LANG"):
+        if os.environ.get(name):
+            return os.environ[name][:2].lower()
+    return "en"
+
+
+def read_texts():
+    path = bundled_file("texts.json")
+    if not os.path.exists(path):
+        path = bundled_file(os.path.join("linux_mac", "texts.json"))
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
+
+
+TEXTS = read_texts()
+language = system_language() if system_language() in TEXTS else "en"
+
+
+def text(key, *names):
+    return TEXTS[language][key] % names
+
+
 def read_sectors(f, number, count=1):
     f.seek(number * SECTOR)
     return f.read(count * SECTOR)
@@ -31,7 +65,7 @@ def list_files(f, extent=None, size=None, path=""):
     if extent is None:
         descriptor = read_sectors(f, 16)
         if descriptor[1:6] != b"CD001":
-            raise RepackError("That file isn't a disc image (no ISO9660 header).")
+            raise RepackError(text("not_an_image"))
         extent, size = struct.unpack_from("<I", descriptor, 158)[0], struct.unpack_from("<I", descriptor, 166)[0]
     directory = read_sectors(f, extent, (size + SECTOR - 1) // SECTOR)
     files = []
@@ -60,7 +94,7 @@ def find_file(files, name):
     for info in files:
         if info["path"].upper() == "/" + name.upper():
             return info
-    raise RepackError(f"{name} isn't on this disc image.")
+    raise RepackError(text("not_on_image", name))
 
 
 def sectors_for(size):
@@ -157,7 +191,7 @@ class Space:
         return max(position, self.volume)
 
 
-def replace_files(iso, replacements, log):
+def replace_files(iso, replacements):
     files = list_files(iso)
     space = Space(iso, files)
 
@@ -171,29 +205,24 @@ def replace_files(iso, replacements, log):
             place = space.find(needed, skip=target)
             write_file_at(iso, place, path)
             update_record(iso, target, place, size)
-            log(f"{name}: written at sector {place}")
             continue
         target["size"] = size
         for neighbour in in_the_way:
             place = space.find(sectors_for(neighbour["size"]), skip=neighbour)
             copy_within(iso, neighbour["extent"], place, neighbour["size"])
             update_record(iso, neighbour, place, neighbour["size"])
-            log(f"{neighbour['path'][1:]}: moved to sector {place}")
         write_file_at(iso, target["extent"], path)
         update_record(iso, target, target["extent"], size)
-        log(f"{name}: written")
 
     for name in MOVED_AFTER:
         target = find_file(files, name)
         place = space.find(sectors_for(target["size"]), skip=target)
         copy_within(iso, target["extent"], place, target["size"])
         update_record(iso, target, place, target["size"])
-        log(f"{name}: moved")
 
     image_end = space.end()
     if image_end > DVD5_SECTORS:
-        raise RepackError("The new image would be too big for a single layer DVD. "
-                          "This disc image isn't one the mod knows how to lay out.")
+        raise RepackError(text("too_big"))
     iso.truncate(image_end * SECTOR)
     iso.seek(16 * SECTOR + 80)
     iso.write(both_endian(image_end))
@@ -203,7 +232,7 @@ def read_patch(path):
     with open(path, "rb") as f:
         data = f.read()
     if data[:8] != PATCH_MAGIC:
-        raise RepackError(f"{PATCH_NAME} is damaged or from another mod.")
+        raise RepackError(text("patch_damaged"))
     count = struct.unpack_from("<I", data, 8)[0]
     position = 12
     entries = []
@@ -261,15 +290,15 @@ def rebuild(iso, source, entry, out_path, progress):
                 digest.update(data)
                 written += len(data)
             else:
-                raise RepackError(f"{PATCH_NAME} is damaged.")
+                raise RepackError(text("patch_damaged"))
             progress(written, entry["target_size"])
     if written != entry["target_size"] or digest.digest() != entry["target_md5"]:
-        raise RepackError(f"{entry['name']} didn't come out right. The patch may be damaged.")
+        raise RepackError(text("patch_damaged"))
 
 
 def repack(in_path, out_path, patch_path, log, progress):
     if os.path.abspath(in_path) == os.path.abspath(out_path):
-        raise RepackError("Pick a different file to save to: the original stays as it is.")
+        raise RepackError(text("same_file"))
     entries = read_patch(patch_path)
     work = tempfile.mkdtemp(prefix="mka_endurance_")
     try:
@@ -278,21 +307,19 @@ def repack(in_path, out_path, patch_path, log, progress):
             sources = {}
             for entry in entries:
                 info = find_file(files, entry["name"])
-                log(f"Checking {entry['name']}...")
+                log("checking", entry["name"])
                 if info["size"] != entry["source_size"] or \
                         md5_of_range(iso, info["extent"] * SECTOR, info["size"], progress) != entry["source_md5"]:
-                    raise RepackError(
-                        f"{entry['name']} on this image isn't the one the mod needs.\n"
-                        "Use an unmodified NTSC-U copy of Mortal Kombat: Armageddon (SLUS-21410).")
+                    raise RepackError(text("wrong_file", entry["name"]))
                 sources[entry["name"]] = info
             rebuilt = []
             for entry in entries:
-                log(f"Building {entry['name']}...")
+                log("building", entry["name"])
                 path = os.path.join(work, entry["name"].replace("/", "_"))
                 rebuild(iso, sources[entry["name"]], entry, path, progress)
                 rebuilt.append((entry["name"], path))
 
-        log("Copying the disc image...")
+        log("copying")
         total = os.path.getsize(in_path)
         with open(in_path, "rb") as src, open(out_path, "wb") as dst:
             done = 0
@@ -304,16 +331,12 @@ def repack(in_path, out_path, patch_path, log, progress):
                 done += len(data)
                 progress(done, total)
 
-        log("Putting the mod on it...")
+        log("putting")
         with open(out_path, "r+b") as iso:
-            replace_files(iso, rebuilt, log)
-        log("Done. Load the new image in your emulator or burn it to a disc.")
+            replace_files(iso, rebuilt)
+        log("all_done")
     finally:
         shutil.rmtree(work, ignore_errors=True)
-
-
-def bundled_file(name):
-    return os.path.join(getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__))), name)
 
 
 def play_done_sound():
@@ -342,38 +365,62 @@ def run_window():
     frame = ttk.Frame(root, padding=12)
     frame.grid()
 
-    in_var, out_var, status_var = tk.StringVar(), tk.StringVar(), tk.StringVar(value="Pick your MKA disc image.")
+    in_var, out_var, status_var = tk.StringVar(), tk.StringVar(), tk.StringVar()
+    labels = []
+    status = ["pick_first"]
+
+    def shows(widget, key):
+        labels.append((widget, key))
+        return widget
+
+    def show_status():
+        status_var.set(text(*status) + ("..." if status[0] in ("checking", "building", "copying", "putting") else ""))
+
+    def pick_language(_=None):
+        global language
+        language = list(TEXTS)[languages.current()] if languages.current() >= 0 else language
+        languages.selection_clear()
+        for widget, key in labels:
+            widget.configure(text=text(key))
+        show_status()
 
     def pick_in():
-        path = filedialog.askopenfilename(title="Your Mortal Kombat: Armageddon disc image",
-                                          filetypes=[("Disc images", "*.iso"), ("All files", "*.*")])
+        path = filedialog.askopenfilename(title=text("your_image"),
+                                          filetypes=[(text("disc_images"), "*.iso"), (text("all_files"), "*.*")])
         if path:
             in_var.set(path)
             if not out_var.get():
                 out_var.set(os.path.join(os.path.dirname(path), NEW_NAME))
 
     def pick_out():
-        path = filedialog.asksaveasfilename(title="Save the modded image as", defaultextension=".iso",
-                                            initialfile=NEW_NAME, filetypes=[("Disc images", "*.iso")])
+        path = filedialog.asksaveasfilename(title=text("save_as"), defaultextension=".iso",
+                                            initialfile=NEW_NAME, filetypes=[(text("disc_images"), "*.iso")])
         if path:
             out_var.set(path)
 
-    ttk.Label(frame, text="Original MKA image (.iso)").grid(row=0, column=0, sticky="w")
-    ttk.Entry(frame, textvariable=in_var, width=60).grid(row=1, column=0)
-    ttk.Button(frame, text="Browse...", command=pick_in).grid(row=1, column=1, padx=(6, 0))
-    ttk.Label(frame, text="Save the modded image as").grid(row=2, column=0, sticky="w", pady=(8, 0))
-    ttk.Entry(frame, textvariable=out_var, width=60).grid(row=3, column=0)
-    ttk.Button(frame, text="Browse...", command=pick_out).grid(row=3, column=1, padx=(6, 0))
+    languages = ttk.Combobox(frame, values=[t["language"] for t in TEXTS.values()], state="readonly", width=18)
+    languages.current(list(TEXTS).index(language))
+    languages.bind("<<ComboboxSelected>>", pick_language)
+    languages.grid(row=0, column=0, columnspan=2, sticky="e", pady=(0, 6))
+    shows(ttk.Label(frame), "original").grid(row=1, column=0, sticky="w")
+    ttk.Entry(frame, textvariable=in_var, width=60).grid(row=2, column=0)
+    shows(ttk.Button(frame, width=14, command=pick_in), "browse").grid(row=2, column=1, padx=(6, 0))
+    shows(ttk.Label(frame), "save_as").grid(row=3, column=0, sticky="w", pady=(8, 0))
+    ttk.Entry(frame, textvariable=out_var, width=60).grid(row=4, column=0)
+    shows(ttk.Button(frame, width=14, command=pick_out), "browse").grid(row=4, column=1, padx=(6, 0))
     bar = ttk.Progressbar(frame, length=420, maximum=1000)
-    bar.grid(row=4, column=0, columnspan=2, pady=(12, 4), sticky="we")
-    ttk.Label(frame, textvariable=status_var, width=70).grid(row=5, column=0, columnspan=2, sticky="w")
-    start = ttk.Button(frame, text="Repack")
-    start.grid(row=6, column=0, columnspan=2, pady=(10, 0))
-    ttk.Label(frame, text="Made with ermaccer's PAKTool and mkoasm (github.com/ermaccer)",
-              foreground="gray").grid(row=7, column=0, columnspan=2, pady=(10, 0))
+    bar.grid(row=5, column=0, columnspan=2, pady=(12, 4), sticky="we")
+    ttk.Label(frame, textvariable=status_var, width=70).grid(row=6, column=0, columnspan=2, sticky="w")
+    start = shows(ttk.Button(frame, width=16), "repack")
+    start.grid(row=7, column=0, columnspan=2, pady=(10, 0))
+    shows(ttk.Label(frame, foreground="gray"), "made_with").grid(row=8, column=0, columnspan=2, pady=(10, 0))
+    pick_language()
 
-    def log(text):
-        root.after(0, status_var.set, text)
+    def log(*what):
+        def change():
+            status[:] = what
+            show_status()
+        root.after(0, change)
 
     def progress(done, total):
         root.after(0, bar.configure, {"value": 1000 * done // max(total, 1)})
@@ -382,22 +429,22 @@ def run_window():
         try:
             repack(in_var.get(), out_var.get(), patch_location(), log, progress)
             play_done_sound()
-            root.after(0, messagebox.showinfo, TITLE, "All done! Your Endurance image is ready.")
+            root.after(0, messagebox.showinfo, TITLE, text("all_done"))
         except RepackError as error:
             root.after(0, messagebox.showerror, TITLE, str(error))
-            log("Stopped.")
+            log("stopped")
         except OSError as error:
-            root.after(0, messagebox.showerror, TITLE, f"Couldn't read or write a file:\n{error}")
-            log("Stopped.")
+            root.after(0, messagebox.showerror, TITLE, text("file_error") + "\n" + str(error))
+            log("stopped")
         finally:
             root.after(0, start.configure, {"state": "normal"})
 
     def begin():
         if not os.path.isfile(patch_location()):
-            messagebox.showerror(TITLE, f"{PATCH_NAME} needs to be in the same folder as this program.")
+            messagebox.showerror(TITLE, text("patch_missing", PATCH_NAME))
             return
         if not in_var.get() or not out_var.get():
-            messagebox.showerror(TITLE, "Pick your original image and where to save the new one first.")
+            messagebox.showerror(TITLE, text("pick_both"))
             return
         start.configure(state="disabled")
         threading.Thread(target=work, daemon=True).start()
@@ -411,7 +458,7 @@ def main():
         def progress(done, total):
             pass
         try:
-            repack(sys.argv[1], sys.argv[2], patch_location(), print, progress)
+            repack(sys.argv[1], sys.argv[2], patch_location(), lambda *what: print(text(*what)), progress)
         except RepackError as error:
             print(error)
             sys.exit(1)

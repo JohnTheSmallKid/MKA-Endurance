@@ -4,7 +4,9 @@ import (
 	"bufio"
 	"bytes"
 	"crypto/md5"
+	_ "embed"
 	"encoding/binary"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -28,6 +30,52 @@ const (
 )
 
 var little = binary.LittleEndian
+
+//go:embed texts.json
+var textsFile []byte
+
+var texts map[string]map[string]string
+var codes = []string{"en", "es", "de", "fr", "it", "pt"}
+var language = "en"
+
+func text(key string, names ...any) string { return fmt.Sprintf(texts[language][key], names...) }
+
+func problem(key string, names ...any) error { return errors.New(text(key, names...)) }
+
+func systemLanguage() string {
+	if runtime.GOOS == "darwin" {
+		if list, ok := output("defaults", "read", "-g", "AppleLanguages"); ok {
+			list = strings.TrimLeft(list, "( \n\"")
+			return strings.ToLower(list[:min(len(list), 2)])
+		}
+	}
+	for _, name := range []string{"LC_ALL", "LC_MESSAGES", "LANG"} {
+		if value := os.Getenv(name); value != "" {
+			return strings.ToLower(value[:min(len(value), 2)])
+		}
+	}
+	return "en"
+}
+
+func useLanguage(code string) {
+	if texts[code] != nil {
+		language = code
+	}
+}
+
+func askLanguage() {
+	for i, code := range codes {
+		fmt.Printf("%d. %s\n", i+1, texts[code]["language"])
+	}
+	fmt.Printf("[Enter = %s] > ", text("language"))
+	line, _ := stdin.ReadString('\n')
+	for i, code := range codes {
+		if strings.TrimSpace(line) == fmt.Sprint(i+1) {
+			language = code
+		}
+	}
+	fmt.Println()
+}
 
 type gameFile struct {
 	path         string
@@ -57,7 +105,7 @@ func readAt(f io.ReaderAt, at, size int64) ([]byte, error) {
 	b := make([]byte, size)
 	_, err := f.ReadAt(b, at)
 	if err == io.EOF {
-		err = errors.New("that file isn't a whole disc image")
+		err = problem("not_whole")
 	}
 	return b, err
 }
@@ -68,7 +116,7 @@ func rootDirectory(f io.ReaderAt) (extent, size int64, err error) {
 		return
 	}
 	if string(d[1:6]) != "CD001" {
-		return 0, 0, errors.New("that file isn't a disc image (no ISO9660 header)")
+		return 0, 0, problem("not_an_image")
 	}
 	return int64(little.Uint32(d[158:])), int64(little.Uint32(d[166:])), nil
 }
@@ -86,7 +134,7 @@ func walk(f io.ReaderAt, extent, size int64, path string, files *[]*gameFile, di
 			continue
 		}
 		if length < 34 || p+length > len(d) || 33+int(d[p+32]) > length {
-			return errors.New("the disc image is damaged")
+			return problem("image_damaged")
 		}
 		at, n := int64(little.Uint32(d[p+2:])), int64(little.Uint32(d[p+10:]))
 		name := string(d[p+33 : p+33+int(d[p+32])])
@@ -94,7 +142,7 @@ func walk(f io.ReaderAt, extent, size int64, path string, files *[]*gameFile, di
 			full := path + "/" + strings.Split(name, ";")[0]
 			if d[p+25]&2 != 0 {
 				if len(path) > 200 {
-					return errors.New("the disc image is damaged")
+					return problem("image_damaged")
 				}
 				if err := walk(f, at, n, full, files, dirs); err != nil {
 					return err
@@ -122,11 +170,11 @@ func findFile(files []*gameFile, name string) (*gameFile, error) {
 			return info, nil
 		}
 	}
-	return nil, fmt.Errorf("%s isn't on this disc image", name)
+	return nil, problem("not_on_image", name)
 }
 
 func readPatch(f *os.File) ([]entry, error) {
-	bad := errors.New(patchName + " is damaged or from another mod")
+	bad := problem("patch_damaged")
 	head := make([]byte, 12)
 	if _, err := f.ReadAt(head, 0); err != nil || string(head[:8]) != "MKAEPAT1" {
 		return nil, bad
@@ -183,9 +231,9 @@ func build(in io.ReaderAt, source gameFile, patch *os.File, e entry, out io.Writ
 	}
 	digest := md5.New()
 	to := bufio.NewWriterSize(io.NewOffsetWriter(out, place*sector), chunk)
-	w := io.MultiWriter(to, digest, newCounter("Building "+e.name, e.targetSize))
+	w := io.MultiWriter(to, digest, newCounter(text("building", e.name), e.targetSize))
 	buffer := make([]byte, chunk)
-	damaged := errors.New(patchName + " is damaged")
+	damaged := problem("patch_damaged")
 	written := int64(0)
 	head := make([]byte, 17)
 	for {
@@ -221,7 +269,7 @@ func build(in io.ReaderAt, source gameFile, patch *os.File, e entry, out io.Writ
 	}
 	fmt.Println()
 	if written != e.targetSize || !bytes.Equal(digest.Sum(nil), e.targetMD5[:]) {
-		return fmt.Errorf("%s didn't come out right, the patch may be damaged", e.name)
+		return problem("patch_damaged")
 	}
 	if _, err := to.Write(make([]byte, sectorsFor(written)*sector-written)); err != nil {
 		return err
@@ -343,7 +391,7 @@ func putMod(in *os.File, sources []gameFile, patch *os.File, entries []entry, is
 	}
 	end := s.end()
 	if end > dvd5Sectors {
-		return errors.New("the new image would be too big for a single layer DVD, this disc image isn't one the mod knows how to lay out")
+		return problem("too_big")
 	}
 	if err := iso.Truncate(end * sector); err != nil {
 		return err
@@ -355,7 +403,7 @@ func putMod(in *os.File, sources []gameFile, patch *os.File, entries []entry, is
 func repack(inPath, outPath, patchPath string) (err error) {
 	patch, err := os.Open(patchPath)
 	if err != nil {
-		return fmt.Errorf("%s needs to be in the same folder as this program", patchName)
+		return problem("patch_missing", patchName)
 	}
 	defer patch.Close()
 	entries, err := readPatch(patch)
@@ -372,7 +420,7 @@ func repack(inPath, outPath, patchPath string) (err error) {
 		return err
 	}
 	if outInfo, e := os.Stat(outPath); e == nil && os.SameFile(inInfo, outInfo) {
-		return errors.New("pick a different file to save to, the original stays as it is")
+		return problem("same_file")
 	}
 	files, _, err := listFiles(in)
 	if err != nil {
@@ -386,14 +434,14 @@ func repack(inPath, outPath, patchPath string) (err error) {
 		}
 		digest := md5.New()
 		if info.size == e.sourceSize {
-			c := newCounter("Checking "+e.name, info.size)
+			c := newCounter(text("checking", e.name), info.size)
 			if _, err := io.CopyBuffer(io.MultiWriter(digest, c), io.NewSectionReader(in, info.extent*sector, info.size), make([]byte, chunk)); err != nil {
 				return err
 			}
 			fmt.Println()
 		}
 		if !bytes.Equal(digest.Sum(nil), e.sourceMD5[:]) {
-			return fmt.Errorf("%s on this image isn't the one the mod needs.\nUse an unmodified NTSC-U copy of Mortal Kombat: Armageddon (SLUS-21410)", e.name)
+			return problem("wrong_file", e.name)
 		}
 		sources = append(sources, *info)
 	}
@@ -410,7 +458,7 @@ func repack(inPath, outPath, patchPath string) (err error) {
 			os.Remove(outPath)
 		}
 	}()
-	c := newCounter("Copying the disc image", inInfo.Size())
+	c := newCounter(text("copying"), inInfo.Size())
 	if _, err = io.CopyBuffer(io.MultiWriter(out, c), io.NewSectionReader(in, 0, inInfo.Size()), make([]byte, chunk)); err != nil {
 		return err
 	}
@@ -425,15 +473,17 @@ func output(name string, args ...string) (string, bool) {
 
 func has(name string) bool { _, err := exec.LookPath(name); return err == nil }
 
+var stdin = bufio.NewReader(os.Stdin)
+
 func ask(question string) string {
 	fmt.Print(question + "\n> ")
-	line, _ := bufio.NewReader(os.Stdin).ReadString('\n')
+	line, _ := stdin.ReadString('\n')
 	line = strings.Trim(strings.TrimSpace(line), `"'`)
 	return strings.ReplaceAll(line, `\ `, " ")
 }
 
 func pickIn() string {
-	const what = "Your Mortal Kombat: Armageddon disc image (.iso)"
+	what := text("your_image")
 	screen := os.Getenv("DISPLAY") != "" || os.Getenv("WAYLAND_DISPLAY") != ""
 	var path string
 	var ok bool
@@ -448,11 +498,11 @@ func pickIn() string {
 	if ok {
 		return path
 	}
-	return ask(what + "? Type where it is, or drag it in here.")
+	return ask(what + "\n" + text("type_path"))
 }
 
 func pickOut(folder string) string {
-	const what = "Save the modded image as"
+	what := text("save_as")
 	screen := os.Getenv("DISPLAY") != "" || os.Getenv("WAYLAND_DISPLAY") != ""
 	usual := filepath.Join(folder, outName)
 	var path string
@@ -471,9 +521,9 @@ func pickOut(folder string) string {
 		}
 		return path
 	}
-	if path = ask(what + "? Just press Enter for\n" + usual); path == "" {
+	if path = ask(what + "\n" + text("enter_for", "\n"+usual)); path == "" {
 		if _, err := os.Stat(usual); err == nil {
-			fmt.Println("That one is already there, move or rename it first.")
+			fmt.Println(text("already_there"))
 			return ""
 		}
 		return usual
@@ -482,6 +532,10 @@ func pickOut(folder string) string {
 }
 
 func main() {
+	if err := json.Unmarshal(textsFile, &texts); err != nil {
+		panic(err)
+	}
+	useLanguage(systemLanguage())
 	fmt.Println(title)
 	exe, err := os.Executable()
 	if err == nil {
@@ -495,21 +549,24 @@ func main() {
 	var in, out string
 	if !asked {
 		in, out = os.Args[1], os.Args[2]
-	} else if in = pickIn(); in != "" {
-		out = pickOut(filepath.Dir(in))
+	} else {
+		askLanguage()
+		if in = pickIn(); in != "" {
+			out = pickOut(filepath.Dir(in))
+		}
 	}
-	err = errors.New("nothing picked")
+	err = problem("nothing_picked")
 	if in != "" && out != "" {
 		err = repack(in, out, patch)
 	}
 	if err != nil {
-		fmt.Println("\nStopped:", err)
+		fmt.Println("\n"+text("stopped"), err)
 	} else {
-		fmt.Println("All done! Your new image is", out)
+		fmt.Println(text("all_done") + "\n" + out)
 	}
 	if asked {
-		fmt.Print("Press Enter to close.")
-		bufio.NewReader(os.Stdin).ReadString('\n')
+		fmt.Print(text("enter_to_close"))
+		stdin.ReadString('\n')
 	}
 	if err != nil {
 		os.Exit(1)
