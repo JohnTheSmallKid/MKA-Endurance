@@ -1,5 +1,6 @@
 #include "game.h"
 #include "endurance.h"
+#include "restored.h"
 
 static const unsigned char bosses[] = {
     ONAGA, GORO, KINTARO, MOLOCH, MOTARO, SHAO_KAHN, SHEEVA
@@ -173,5 +174,7 @@ void Endurance_AfterMatchWon(int code, void (*arcade_ladder)(void))
 int Endurance_IsSinglePlayerSelect(void)
 {
     int mode = GetGameMode();
+
+    Restored_ForgetKlassic();
     return mode == GAME_MODE_PRACTICE || mode == GAME_MODE_ENDURANCE;
 }

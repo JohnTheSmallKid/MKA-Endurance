@@ -10,17 +10,21 @@ OUT="$PROJECT/build/out"
 mkdir -p "$OUT"
 rm -f "$OUT"/*.o
 
-CFLAGS="-O2 -G0 -mno-abicalls -fno-pic -ffreestanding -nostdlib -fno-builtin -Wall -I$SRC ${EXTRA_CFLAGS:-}"
+CFLAGS="-O2 -G0 -mno-abicalls -fno-pic -ffreestanding -nostdlib -fno-builtin -Wall -I$SRC -DOWN_SERVER -DINPUT_ONLINE ${EXTRA_CFLAGS:-}"
 
 OBJECTS=""
 for source in "$SRC"/*.S "$SRC"/*.c; do
     [ -e "$source" ] || continue
     object="$OUT/$(basename "${source%.*}").o"
-    ${PREFIX}gcc $CFLAGS -c "$source" -o "$object"
+    case "$source" in
+        */morestages.c|*/yinyang.c|*/endurance_menu.c|*/endurance_win.c|*/endurance_banners.c|*/endurance_loading.c|*/frostroom.c|*/endurance_swap.c) SIZE="-Os -fno-math-errno" ;;
+        *) SIZE= ;;
+    esac
+    ${PREFIX}gcc $CFLAGS $SIZE -c "$source" -o "$object"
     OBJECTS="$OBJECTS $object"
 done
 
-${PREFIX}ld -T "$SRC/endurance.ld" -o "$OUT/endurance.elf" $OBJECTS
+${PREFIX}ld --defsym=CODE_AREA_SIZE=0x3B000 -T "$SRC/endurance.ld" -o "$OUT/endurance.elf" $OBJECTS
 ${PREFIX}objcopy -O binary "$OUT/endurance.elf" "$OUT/endurance.bin"
 ${PREFIX}nm -n "$OUT/endurance.elf" > "$OUT/endurance.map"
 

@@ -31,7 +31,7 @@ And fixes for the game itself:
 
 Runs on a real PS2, a backwards compatible PS3 and PCSX2. ermaccer's MKAHook still works with it for the free cam (the patched game keeps the original's CRC so the plugin loads). The mod's ladders win over MKAHook's.
 
-If you just want to play it, grab the repacker from the [releases](../../releases) page. It patches your own ISO. Game files aren't included here or in the release.
+If you just want to play it, grab the repacker from the [releases](../../releases) page. There's one for Windows, Linux, Mac and Android. It patches your own ISO. Game files aren't included here or in the release.
 
 ## Screenshots
 

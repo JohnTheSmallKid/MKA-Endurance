@@ -9,6 +9,7 @@ import threading
 
 TITLE = "MKA Endurance Repacker"
 PATCH_NAME = "MKA_Endurance.patch"
+NEW_NAME = "SLUS_214.10.MKA Endurance V1.6.iso"
 PATCH_MAGIC = b"MKAEPAT1"
 SECTOR = 2048
 CHUNK = 16 << 20
@@ -349,11 +350,11 @@ def run_window():
         if path:
             in_var.set(path)
             if not out_var.get():
-                out_var.set(os.path.join(os.path.dirname(path), "MKA_Endurance.iso"))
+                out_var.set(os.path.join(os.path.dirname(path), NEW_NAME))
 
     def pick_out():
         path = filedialog.asksaveasfilename(title="Save the modded image as", defaultextension=".iso",
-                                            initialfile="MKA_Endurance.iso", filetypes=[("Disc images", "*.iso")])
+                                            initialfile=NEW_NAME, filetypes=[("Disc images", "*.iso")])
         if path:
             out_var.set(path)
 

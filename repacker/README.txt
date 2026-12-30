@@ -44,16 +44,32 @@ What you need
 
 Installing
 ----------
+Windows:
 1. Unzip this folder somewhere. Keep MKA_Endurance.patch and the
    _internal folder next to MKA_Endurance_Repacker.exe.
 2. Run MKA_Endurance_Repacker.exe.
-3. Click Browse and pick your MKA .iso.
-4. Pick where to save the new one (it fills in a name for you).
-5. Click Repack and wait. It takes a few minutes.
+3. Pick your MKA .iso, pick where to save the new one, click Repack.
 
-Your original .iso is never changed. If the program says a file isn't the
-one the mod needs, your copy is either a different version or already
-modded. Grab a clean NTSC-U dump and try again.
+Linux:
+1. Unzip and open a terminal in the folder.
+2. ./MKA_Endurance_Repacker
+   (MKA_Endurance_Repacker_arm64 on ARM)
+3. Pick your MKA .iso and where to save the new one.
+
+Mac (Intel and Apple silicon):
+1. Unzip and open MKA_Endurance_Repacker. It isn't signed, so the first
+   time macOS blocks it. Go to System Settings > Privacy & Security and
+   click Open Anyway.
+2. Pick your MKA .iso and where to save the new one.
+
+Android (8 or newer):
+1. Install MKA_Endurance_Android.apk.
+2. Tap Pick your ISO, pick it, then pick where to save the new one.
+3. Keep the app open until it says it's done.
+
+It takes a few minutes. Your original .iso is never changed. If the program
+says a file isn't the one the mod needs, your copy is either a different
+version or already modded. Grab a clean NTSC-U dump and try again.
 
 
 Antivirus warnings

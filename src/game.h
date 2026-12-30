@@ -323,6 +323,7 @@ void Game_SetTextScale(GameObject *text, float x, float y);
 #define SetTextScale            Game_SetTextScale
 #define GetLanguageColumn       ((int (*)(void))0x00182E70)
 #define CreateProcess           ((GameObject *(*)(int id, int priority, void (*function)(void), int data_size, void *data))0x0012DDA0)
+#define CreateBigProcess        ((GameObject *(*)(int id, int priority, void (*function)(void), int data_size, void *data))0x0012DCC0)
 #define TEXT_Y(text)            (*(int *)((char *)(text) + 0x2C))
 #define BANNER_SPRITE_GROUP     0x1000B
 #define BANNER_SPRITE_ID        0x201D

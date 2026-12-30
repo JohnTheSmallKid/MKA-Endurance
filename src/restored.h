@@ -7,9 +7,25 @@ typedef unsigned long long u64;
 
 #define STAGE_MONOLITH_OF_DELIA     29
 #define STAGE_MONOLITH_OF_ARGUS     35
+#define STAGE_FROST_ROOM            53
 #define STAGE_PIT                   54
 #define STAGE_NEXUS                 55
-#define STAGE_COUNT                 57
+#define STAGE_RANDOM                56
+#define STAGE_SPIKE_ROOM            57
+#define STAGE_COURTYARD             58
+#define STAGE_KUATAN                59
+#define STAGE_WU_SHI                60
+#define STAGE_LAVA_SHRINE           61
+#define STAGE_MOLOCH_LAIR           62
+#define STAGE_LIVING_FOREST         63
+#define STAGE_PORTAL                64
+#define STAGE_FORTRESS              65
+#define STAGE_DEAD_POOL             66
+#define STAGE_LOST_TOMB             67
+#define STAGE_YIN_YANG              68
+#define STAGE_COUNT                 69
+#define STAGE_ENTRY_WORDS           6
+extern unsigned int Restored_StageTable[STAGE_COUNT][STAGE_ENTRY_WORDS];
 
 #define STAGE_SETTINGS              (*(volatile unsigned char *)0x00660084)
 #define STAGES_UNLOCKED_SAVED       (*(volatile u64 *)0x00660518)
@@ -69,7 +85,16 @@ int Restored_NextModel(char *player);
 void Restored_NextColours(char *player);
 int Restored_HasOnePalette(char *player);
 void Restored_WearLook(char *player);
+int Restored_Scream(int fighter);
+void Restored_StopScream(void);
+void Restored_EndScreams(void);
+void Restored_TrapFade(int frames, int sound);
 void Restored_DressCpu(char *cpu, int roll);
 const char *Restored_NameOf(char *player, const char *name);
+
+int Restored_IsColumnPart(int part);
+
+int Restored_KlassicSound(int id);
+void Restored_ForgetKlassic(void);
 
 #endif

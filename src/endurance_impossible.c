@@ -1,5 +1,6 @@
 #include "game.h"
 #include "endurance.h"
+#include "online_menu.h"
 
 #define DIFFICULTY_OPTION       0x332C
 #define HARD_DIFFICULTY         3
@@ -56,7 +57,11 @@ const char *Endurance_FindString(void *strings, const char *key)
         if (SameText(key, "arcade_submenu_KOMBAT"))
             return IMPOSSIBLE_ARCADE_LABEL;
     }
+#ifdef INPUT_ONLINE
+    return OnlineMenu_Text(strings, key);
+#else
     return FindStringNormally(strings, key);
+#endif
 }
 
 int Endurance_Difficulty(void)

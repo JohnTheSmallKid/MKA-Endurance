@@ -3,6 +3,7 @@
 
 #define SelectSideNormally      ((int (*)(char *player))0x0018CD80)
 #define FixMatchingCostumes     ((void (*)(char *player))0x0018A380)
+#define AfterSelect             ((void (*)(void))0x00163BA0)
 #define SetUpSides              ((void (*)(void))0x0018C8F0)
 #define PlaySound               ((void (*)(int id))0x0012BF10)
 #define RefreshScreenText       ((void (*)(void))0x002F15E0)
@@ -96,12 +97,11 @@ int Restored_SelectSide(char *player)
     return SelectSideNormally(player);
 }
 
-void Restored_FixMatchingCostumes(char *player)
+static void KeepPicks(void)
 {
     char *sides[2] = { PLAYER_1, PLAYER_2 };
     int i, other;
 
-    FixMatchingCostumes(player);
     for (i = 0; i < 2; i++) {
         if (picked[i] == NOBODY)
             continue;
@@ -121,6 +121,34 @@ void Restored_FixMatchingCostumes(char *player)
     other = (picked[1] == NOBODY) ? 1 : (picked[0] == NOBODY) ? 0 : NOBODY;
     if (other != NOBODY)
         PLAYER_COSTUME(sides[other]) ^= ALT_PALETTE;
+}
+
+void Restored_FixMatchingCostumes(char *player)
+{
+    FixMatchingCostumes(player);
+    KeepPicks();
+}
+
+void Restored_FixPickedCostume(char *player)
+{
+    int first = PLAYER_COSTUME(PLAYER_1) & ALT_PALETTE;
+    int second = PLAYER_COSTUME(PLAYER_2) & ALT_PALETTE;
+
+    FixMatchingCostumes(player);
+    PLAYER_COSTUME(PLAYER_1) = (PLAYER_COSTUME(PLAYER_1) & ~ALT_PALETTE) | first;
+    PLAYER_COSTUME(PLAYER_2) = (PLAYER_COSTUME(PLAYER_2) & ~ALT_PALETTE) | second;
+}
+
+void Restored_SelectCloses(void)
+{
+    char *sides[2] = { PLAYER_1, PLAYER_2 };
+    int i;
+
+    for (i = 0; i < 2; i++)
+        if (picked[i] == NOBODY)
+            PLAYER_COSTUME(sides[i]) &= ~ALT_PALETTE;
+    KeepPicks();
+    AfterSelect();
 }
 
 void Restored_SendPick(int id, int *message)

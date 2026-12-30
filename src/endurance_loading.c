@@ -15,7 +15,8 @@ typedef struct CharacterEntry {
 #define CREATED_FIGHTER_SCREEN_COUNT 6
 
 #define LOAD_ART_STAGES             0x38
-#define STAGE_LOAD_ART(stage)   (*(const void *const *)(0x005A0A08 + 24 * (stage)))
+extern unsigned int Restored_StageTable[][6];
+#define STAGE_LOAD_ART(stage)   ((const void *)Restored_StageTable[stage][3])
 
 static int UpcomingStage(void)
 {

@@ -197,6 +197,13 @@ const char *Restored_MoveListName(void)
 
 const char *Restored_BarName(int side, const char *name)
 {
+#ifdef INPUT_ONLINE
+    const char *InputOnline_BarName(int player);
+    const char *player_name = InputOnline_BarName(side);
+
+    if (player_name)
+        return player_name;
+#endif
     if (PLAYING_ONLINE)
         return name;
     return Restored_NameOf(side ? PLAYER_2 : PLAYER_1, name);

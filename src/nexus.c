@@ -88,6 +88,8 @@ void Restored_GetFighter(void)
 #define StageAnimation      ((void (*)(void))0x002353F0)
 #define CameraShake         ((void (*)(void))0x0023CDF0)
 #define PlaySound           ((int (*)(int id))0x0012BF10)
+#define StopSound           ((void (*)(int playing))0x00315BD0)
+#define SCRIPT_ANSWER       ((*(int **)0x0064E80C)[11])
 
 #define NEXUS_CRUMBLE       ((292 << 16) | 0xFF10)
 #define NEXUS_SCREAM        ((292 << 16) | 0xFE00)
@@ -110,23 +112,64 @@ static unsigned int nexus_line(unsigned int state)
     return running_nexus_script(state) ? *(volatile unsigned int *)(state + STATE_LINE) : 0;
 }
 
-void Restored_StageAnimation(void)
+static int last_scream;
+
+int Restored_Scream(int fighter)
 {
-    unsigned int line = nexus_line(SCRIPT_STATE);
-    int fighter = SCRIPT_FIGHTER;
     unsigned int voice;
 
-    StageAnimation();
-    if (line != WALL_SCREAM_LINE && line != PILLAR_SCREAM_LINE)
-        return;
     if (fighter == FIGHTER_1)
         voice = FIGHTER_1_VOICE;
     else if (fighter == FIGHTER_2)
         voice = FIGHTER_2_VOICE;
     else
-        return;
-    if (voice < VOICES && Restored_NexusScreams[voice])
-        PlaySound(NEXUS_SCREAM | Restored_NexusScreams[voice]);
+        return 0;
+    if (voice >= VOICES || !Restored_NexusScreams[voice])
+        return 0;
+    return last_scream = PlaySound(NEXUS_SCREAM | Restored_NexusScreams[voice]);
+}
+
+void Restored_StopScream(void)
+{
+    if (last_scream)
+        StopSound(last_scream);
+    last_scream = 0;
+}
+
+#define ScriptVoice         ((void (*)(void))0x00235990)
+#define IN_TRAP             (*(volatile unsigned char *)0x00660080 & 0x30)
+#define ROUND_NUMBER        (*(volatile int *)0x006602CC)
+
+void Restored_ScriptVoice(void)
+{
+    ScriptVoice();
+    if (IN_TRAP)
+        last_scream = SCRIPT_ANSWER;
+}
+
+void Restored_EndScreams(void)
+{
+    static int round;
+
+    if (ROUND_NUMBER != round) {
+        round = ROUND_NUMBER;
+        Restored_StopScream();
+    }
+}
+
+void Restored_TrapScream(void)
+{
+    SCRIPT_ANSWER = Restored_Scream(SCRIPT_FIGHTER);
+}
+
+void Restored_StageAnimation(void)
+{
+    unsigned int line = nexus_line(SCRIPT_STATE);
+    int fighter = SCRIPT_FIGHTER;
+
+    StageAnimation();
+    if (line == WALL_SCREAM_LINE || line == PILLAR_SCREAM_LINE)
+        Restored_Scream(fighter);
 }
 
 void Restored_CameraShake(void)

@@ -1,4 +1,5 @@
 #include "game.h"
+#include "online_menu.h"
 
 #define MOD_SETTINGS            (*(volatile unsigned int *)0x006B6FB4)
 #define SETTINGS_TAG            0x4D4B0000
@@ -16,6 +17,18 @@ static unsigned int Settings(void)
     unsigned int word = MOD_SETTINGS;
     return (word & 0xFFFF0000) == SETTINGS_TAG ? word & 0xFFFF : 0;
 }
+
+#ifdef INPUT_ONLINE
+int Settings_Online(void)
+{
+    return Settings() >> 8 & 0x3F;
+}
+
+void Settings_KeepOnline(int bits)
+{
+    MOD_SETTINGS = SETTINGS_TAG | (Settings() & ~0x3F00) | (bits & 0x3F) << 8;
+}
+#endif
 
 static void KeepSetting(unsigned int bit, int on)
 {
@@ -135,6 +148,10 @@ int Settings_PlatformCheck(void *command, int index)
 {
     int platform = ScreenIntArgument(command, index);
 
+#ifdef INPUT_ONLINE
+    if (IS_ONLINE_MENU(platform))
+        return OnlineMenu_Check(platform) ? PLATFORM_PS2 : 0;
+#endif
     if (platform == LAYOUT_TOGGLE) {
         ToggleLayout();
         return 0;

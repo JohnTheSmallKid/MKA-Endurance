@@ -85,11 +85,16 @@ void Endurance_ReleaseTimer(void)
 
 void Restored_PitKeepFightersIn(void);
 void Restored_Faces(void);
+void AirTest_Tick(void);
+void InputOnline_Tick(void);
 
 int Endurance_TimerTick(void)
 {
     Restored_PitKeepFightersIn();
     Restored_Faces();
+#ifdef INPUT_ONLINE
+    InputOnline_Tick();
+#endif
     if (!InEndurance()) {
         if (Endurance_ImpossibleArcade() && !(GAME_FLAGS_0 & (STAGE_KILL_FLAG | 0x10 | 0x08)))
             Endurance_ImpossibleArcadeFight();
